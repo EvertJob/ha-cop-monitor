@@ -43,15 +43,68 @@ prefix: warmtepomp
 
 ## Live Warmtepompschema (`custom:cop-monitor-flow-card`)
 
+![COP Monitor Live Schema voorbeeld](assets/cop-monitor-flow-card-preview.png)
+
 Naast de COP-kaart wordt automatisch een **visueel installatieschema** meegeleverd met live stromende leidingen, temperaturen, pompstand, waterdruk, compressor-toerental, 3-wegklep (verwarming vs. tapwater) en DHW-boilertemperatuur:
 
 ```yaml
 type: custom:cop-monitor-flow-card
 title: Warmtepomp Live Schema
 prefix: warmtepomp
+grid_options:
+  columns: full
 ```
 
-*(Alle sensoren worden automatisch gedetecteerd, maar je kunt elk veld desgewenst handmatig overschrijven zoals `supply_temp_entity`, `return_temp_entity`, `flow_entity`, `tank_temp_entity`, `room_temp_entity`, `outside_temp_entity`, `pressure_entity`, `pump_level_entity`.)*
+Beide kaarten ondersteunen de **visuele kaart-editor** (*Bewerken → Kaart bewerken*) met zoekbare Home Assistant entiteit-kiezers.
+
+---
+
+## Sensor-uitleg per kaart
+
+### 1. `custom:cop-monitor-card`
+| Optie | Betekenis | Voorbeeld / Eenheid |
+|---|---|---|
+| `title` | Titel bovenaan de kaart | `Warmtepomp COP Monitor` |
+| `prefix` | Naam-prefix van je `cop_monitor`-sensoren (`sensor.<prefix>_live_cop`) | `warmtepomp` |
+
+### 2. `custom:cop-monitor-flow-card`
+Alle velden hieronder zijn **optioneel** (zonder invullen zoekt de kaart automatisch naar bekende sensoren, of je kiest ze zelf in de visuele editor):
+
+| Optie | Wat hoort hier? | Eenheid / Type |
+|---|---|---|
+| `title` | Titel bovenaan het schema | Tekst |
+| `prefix` | Prefix van je `cop_monitor`-apparaat | `warmtepomp` |
+| `live_cop_entity` | Live COP-sensor (voor de COP-pil rechtsboven) | `sensor.*_live_cop` |
+| `power_entity` | Elektrisch vermogen van de warmtepompunit/compressor | `W` |
+| `buh_power_entity` | Elektrisch vermogen van de back-up heater (BUH) | `W` |
+| `thermal_power_entity` | Thermisch vermogen / warmteopbrengst | `W` |
+| `outside_temp_entity` | Buitentemperatuur | `°C` |
+| `supply_temp_entity` | Aanvoertemperatuur (vertrekkend water) | `°C` |
+| `supply_setpoint_entity` | Gewenste aanvoertemperatuur (stooklijn-doel) | `°C` |
+| `return_temp_entity` | Retourtemperatuur (ingaand water) | `°C` |
+| `target_delta_t_entity` | Doel-temperatuurverschil (ΔT) voor verwarmen | `°C` |
+| `flow_entity` | Waterdebiet / flow door de warmtepomp | `l/min` |
+| `pump_level_entity` | Toerental/aansturing van de circulatiepomp | `%` |
+| `pressure_entity` | Waterdruk in het cv-circuit | `bar` |
+| `room_temp_entity` | Gemeten binnentemperatuur in de woning | `°C` |
+| `room_setpoint_entity` | Ingestelde kamertemperatuur (thermostaat) | `°C` |
+| `tank_temp_entity` | Huidige temperatuur van het tapwatervat (DHW) | `°C` |
+| `tank_setpoint_entity` | Ingestelde doeltemperatuur van het tapwatervat | `°C` |
+| `mode_entity` | Actuele bedrijfsmodus (`Heating`, `DHW`, `Cooling`, `Off`) | Tekst / `enum` |
+| `defrost_entity` | Ontdooi-status (`ON` / `OFF` of `on` / `off`) | `sensor` / `binary_sensor` |
+| `compressor_freq_entity` | Compressorfrequentie / toerental | `rps` of `Hz` |
+| `compressor_current_entity` | Elektrische stroom van de inverter/compressor | `A` |
+| `discharge_temp_entity` | Dampleiding- / persgastemperatuur | `°C` |
+| `suction_temp_entity` | Zuigleidingtemperatuur van het koelcircuit | `°C` |
+| `heat_exchanger_temp_entity` | Temperatuur van de verdamper / warmtewisselaar | `°C` |
+| `liquid_temp_entity` | Vloeistofleidingtemperatuur van het koelcircuit | `°C` |
+| `thermostat_entity` | Thermostaatvraag aan/uit (`ON`/`OFF`) | `sensor` / `binary_sensor` |
+| `flow_switch_entity` | Waterstromingsschakelaar (`ON`/`OFF`) | `sensor` / `binary_sensor` |
+| `water_pump_op_entity` | Status interne waterpomp (`ON`/`OFF`) | `sensor` / `binary_sensor` |
+| `circ_pump_entity` | Status externe circulatiepomp (`ON`/`OFF`) | `sensor` / `binary_sensor` |
+| `reheat_entity` | Tapwater-reheat status (`ON`/`OFF`) | `sensor` / `binary_sensor` |
+| `freeze_entity` | Vorstbeveiliging status (`ON`/`OFF`) | `sensor` / `binary_sensor` |
+| `silent_entity` | Stille modus / geluidsreductie (`ON`/`OFF`) | `sensor` / `binary_sensor` |
 
 ## Installatie via HACS
 
