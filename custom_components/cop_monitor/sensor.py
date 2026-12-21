@@ -88,6 +88,12 @@ async def async_setup_entry(
         CopExergySensor(coordinator, entry),
         CopEnergyIntegralSensor(coordinator, entry),
         CopStartsSensor(coordinator, entry),
+        CopAvgRunSensor(coordinator, entry),
+        CopHeatLossSensor(coordinator, entry),
+        CopDegreeDaysSensor(coordinator, entry),
+        CopKwhPerDegreeDaySensor(coordinator, entry),
+        CopDefrostLossSensor(coordinator, entry),
+        CopDhwShareSensor(coordinator, entry),
         CopSeerSensor(coordinator, entry),
     ]
 
@@ -560,4 +566,195 @@ class CopGasSavingSensor(RestoreEntity, _BaseCopSensor):
             if c.current_day
             else dt_util.now().date().isoformat(),
             "gas_price_per_m3": c.gas_price_per_m3,
+        }
+
+
+class CopAvgRunSensor(RestoreEntity, _BaseCopSensor):
+    """Average active runtime in minutes per compressor start today."""
+
+    _attr_name = "Gemiddelde looptijd per start"
+    _attr_icon = "mdi:timer-outline"
+    _attr_native_unit_of_measurement = "min"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_avg_run_minutes"
+        self._restored_value: float | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state is None:
+            return
+        local_today = dt_util.now().date().isoformat()
+        if last_state.attributes.get("current_day") == local_today:
+            if last_state.state not in ("unknown", "unavailable", None):
+                try:
+                    self._restored_value = float(last_state.state)
+                except (TypeError, ValueError):
+                    pass
+
+    @property
+    def native_value(self) -> float | None:
+        val = self._coordinator.calculator.avg_run_minutes
+        return val if val is not None else self._restored_value
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        return {
+            "current_day": c.current_day.isoformat()
+            if c.current_day
+            else dt_util.now().date().isoformat(),
+            "starts_today": c.daily_compressor_starts,
+            "active_minutes_today": round(c.daily_active_seconds / 60.0, 1),
+        }
+
+
+class CopHeatLossSensor(_BaseCopSensor):
+    """Estimated building heat loss coefficient in W/K."""
+
+    _attr_name = "Warmteverliescoëfficiënt"
+    _attr_icon = "mdi:home-thermometer-outline"
+    _attr_native_unit_of_measurement = "W/K"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_heat_loss_w_per_k"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.heat_loss_w_per_k
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        w_per_k = c.heat_loss_w_per_k
+        return {
+            "estimated_loss_at_minus10_kw": round((w_per_k * 30.0) / 1000.0, 2)
+            if w_per_k is not None
+            else None,
+            "sample_degree_hours": round(c.season_heat_loss_den / 3600.0, 1),
+        }
+
+
+class CopDegreeDaysSensor(_BaseCopSensor):
+    """Heating degree days today (base 18 °C)."""
+
+    _attr_name = "Graaddagen vandaag"
+    _attr_icon = "mdi:thermometer-lines"
+    _attr_native_unit_of_measurement = "Kd"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_heating_degree_days"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.heating_degree_days_today
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        return {
+            "avg_outside_temp_c": c.avg_outside_temp_today,
+            "kwh_per_degree_day": c.kwh_per_degree_day_today,
+        }
+
+
+class CopKwhPerDegreeDaySensor(_BaseCopSensor):
+    """Normalized heating electricity consumption per heating degree day today."""
+
+    _attr_name = "Verbruik per graaddag"
+    _attr_icon = "mdi:gauge"
+    _attr_native_unit_of_measurement = "kWh/Kd"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_kwh_per_degree_day"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.kwh_per_degree_day_today
+
+
+class CopDefrostLossSensor(_BaseCopSensor):
+    """Percentage of active runtime spent in defrost today."""
+
+    _attr_name = "Defrost-verlies"
+    _attr_icon = "mdi:snowflake-alert"
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_defrost_loss_pct"
+
+    @property
+    def native_value(self) -> float:
+        return self._coordinator.calculator.defrost_loss_pct
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        return {
+            "defrost_minutes_today": round(c.daily_defrost_seconds / 60.0, 1),
+            "defrost_elec_kwh": round(c.daily_defrost_elec_kwh, 3),
+            "defrost_elec_pct": c.defrost_elec_pct,
+            "defrost_cycles_today": c.daily_defrost_cycles,
+        }
+
+
+class CopDhwShareSensor(_BaseCopSensor):
+    """Percentage of active energy spent on domestic hot water (DHW) today."""
+
+    _attr_name = "Tapwater-aandeel vandaag"
+    _attr_icon = "mdi:water-percent"
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_dhw_share_pct"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.dhw_elec_share_pct
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        dhw_e = c.dhw_elec_share_pct
+        dhw_t = c.dhw_thermal_share_pct
+        return {
+            "dhw_elec_share_pct": dhw_e,
+            "heating_elec_share_pct": round(100.0 - dhw_e, 1)
+            if dhw_e is not None
+            else None,
+            "dhw_thermal_share_pct": dhw_t,
+            "heating_thermal_share_pct": round(100.0 - dhw_t, 1)
+            if dhw_t is not None
+            else None,
         }

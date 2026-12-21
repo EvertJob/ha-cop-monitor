@@ -2,9 +2,9 @@
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=EvertJob&repository=ha-cop-monitor&category=integration)
 
-Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant (`v3.0.0`), gebouwd volgens het **SEPEMO-raamwerk (H2, H3, H4)** met fabrieksspecificaties (Daikin Altherma W35), Energy Integral (`°min`), stookseizoen-analyse, exergetisch rendement (Carnot) en **4 ingebouwde Lovelace-kaarten**.
+Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant (`v3.0.2`), gebouwd volgens het **SEPEMO-raamwerk (H2, H3, H4)** met fabrieksspecificaties (Daikin Altherma W35 incl. `EHVX08S23EJ6V`), Energy Integral (`°min`), stookseizoen-analyse, warmteverlies (`W/K`), graaddagen (`Kd`), historische backfill, jaar-op-jaar vergelijking en **4 ingebouwde Lovelace-kaarten**.
 
-> 📖 **[Volledige technische handleiding (met inhoudsopgave, formules & architectuur)](docs/HANDLEIDING.md)**
+> 📖 **[Volledige technische handleiding (alle 24 sensoren, configuratie & architectuur)](docs/HANDLEIDING.md)**
 
 ![COP Monitor Dashboard Overzicht](assets/dashboard-overview.png)
 
@@ -13,10 +13,10 @@ Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant (`v3.0.0
 ## Belangrijkste functies
 
 - **Automatische entiteitsdetectie:** Scant je Home Assistant-sensoren bij het toevoegen en stelt passende vermogens-, flow-, temperatuur-, modus-, defrost-, stille-modus- en prijssensoren voor.
-- **Fabrieksspecificaties-database (`specs.py`):** Vergelijk je praktijkprestaties direct met Daikin Altherma 3 (4–16 kW · W35) of een algemene W35-richtlijn.
+- **Fabrieksspecificaties-database (`specs.py`):** Vergelijk je praktijkprestaties direct met Daikin Altherma 3 (4–16 kW · W35), specifiek Daikin Altherma 3 R F (`EHVX08S23EJ6V`) of een algemene W35-richtlijn.
 - **SEPEMO H2 / H3 / H4 & Stookseizoen:** Aparte meting voor unit (H2), incl. BUH/COP1 (H3) en incl. externe pompen (H4), plus stookseizoentellers (`1 okt – 30 apr`).
-- **Energy Integral (`°min`) & Stooklijn-analyse:** Graadminuten, lineaire warmtevraag-regressie (`kW` bij `-10 °C`), bivalentiepunt en buitentemperatuurbins opgeslagen in HA `Store`.
-- **Temperatuurgecompenseerde waterberekening:** Automatische correctie voor $\rho(T) \cdot c_p(T)$ bij Flow × $\Delta T$ (uit te schakelen voor glycolmengsels).
+- **Gebouw- & rendementsanalyse:** Berekent live en cumulatief het **Warmteverlies (`W/K`)**, **Graaddagen (`Kd`)**, **Verbruik per graaddag (`kWh/Kd`)**, **Defrost-verlies (`%`)**, **Tapwater-aandeel (`%`)**, **Gemiddelde looptijd per start (`min`)** en **Exergetisch rendement (`%` van Carnot)**.
+- **Historische Backfill & Jaarvergelijking (YoY):** Reconstrueer tot 10 jaar historie via `cop_monitor.backfill_history` in Home Assistant Long-Term Statistics en vergelijk in de grafiekkaart periodes (`Stookseizoen`, `30 dagen`, `Deze maand`, `Dit jaar`, `Aangepast`) direct met vorig jaar.
 - **4 ingebouwde Lovelace-kaarten** (automatisch geregistreerd, elk met eigen visuele UI-editor).
 - **Dry-run testservice:** `cop_monitor.simulate_sample` om zonder draaiende warmtepomp te testen.
 
@@ -39,8 +39,11 @@ title: Warmtepomp COP Monitor
 prefix: warmtepomp
 ```
 
-### 3. Stooklijn & Warmtevraag (`custom:cop-monitor-curve-card`)
-![COP Monitor Curve Card](assets/cop-monitor-curve-card-preview.png)
+### 3. Stooklijn, Seizoen & Jaarvergelijking (`custom:cop-monitor-curve-card`)
+Interactieve grafiek met klikbare legenda, automatische schaling van linker- en rechter Y-as, hover-tooltip met crosshair, actief-bereik-zoom en een periodekiezer met vergelijking t.o.v. vorig jaar.
+
+![COP Monitor Curve Card Dynamisch](assets/cop-monitor-curve-card-dynamic.jpg)
+![Periode & Vergelijking met vorig jaar](assets/cop-monitor-period-compare.jpg)
 ```yaml
 type: custom:cop-monitor-curve-card
 title: Warmtevraag versus buitentemperatuur
@@ -59,6 +62,62 @@ grid_options:
 
 ---
 
+## Alle rekensommen & formules
+
+### 1. Eenheidsnormalisatie
+- Vermogen: `kW` → `W`: $P_{\text{W}} = P_{\text{kW}} \times 1000$
+- Debiet: `m³/h` → `L/min`: $\dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}$
+
+### 2. Thermisch vermogen & temperatuurgecompenseerd water ($\rho \cdot c_p$)
+$$Q_{\text{W}} = \dot{V}_{\text{L/min}} \times 60 \times C_{\text{eff}} \times (T_{\text{aanvoer}} - T_{\text{retour}})$$
+Wanneer `water_temp_compensation = true` op $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$ (begrensd op $0\text{–}90\text{ °C}$):
+$$\rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2, \qquad c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2$$
+$$C_{\text{eff}} = \frac{\rho(T_{\text{gem}}) \cdot c_p(T_{\text{gem}})}{3{,}6}\ \left[\frac{\text{Wh}}{\text{L}\cdot\text{K}}\right]$$
+*(Standaard handmatige factor zonder compensatie: $1{,}163\ \text{Wh}/(\text{L}\cdot\text{K})$).*
+
+### 3. Begrensde trapezium-energie-integratie
+Voor geldige intervallen $0 < \Delta t \le \text{max\_dt\_seconds}$ (standaard `600 s`):
+$$\Delta E_{\text{kWh}} = \frac{P_{\text{vorige}} + P_{\text{huidige}}}{2} \times \frac{\Delta t}{3.600.000}$$
+
+### 4. SEPEMO H2 / H3 / H4, Live COP, SCOP & SEER
+- **H2:** compressor/unit (`power_entity`) · **H3:** H2 + BUH (`buh_power_entity`) · **H4:** H3 + externe pompen (`aux_pump_power_entity`)
+- **Live COP:**
+$$\text{COP}_{\text{live}} = \frac{Q_{\text{W}}}{P_{\text{el, totaal}}} \qquad (\text{mits } P_{\text{el, totaal}} \ge P_{\text{min}},\ \text{geen defrost},\ 0{,}1 \le \text{COP} \le \text{max\_cop})$$
+- **SCOP (Dag, Maand, Totaal, Stookseizoen) & SEER (koelen):**
+$$\text{SCOP} = \frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}, \qquad \text{SEER} = \frac{\sum E_{\text{koel, th, kWh}}}{\sum E_{\text{koel, el, kWh}}}$$
+
+### 5. Carnot-COP & Exergetisch rendement
+$$\text{COP}_{\text{Carnot}} = \frac{T_{\text{aanvoer}} + 273{,}15}{T_{\text{aanvoer}} - T_{\text{buiten}}}, \qquad \eta_{\text{ex}} = \frac{\text{COP}_{\text{live}}}{\text{COP}_{\text{Carnot}}} \times 100\%$$
+
+### 6. Energy Integral (graadminuten)
+Tijdens actief verwarmen (begrensd tussen `-300` en `+300 °min`; terug naar `0` in rust):
+$$\text{EI}_{\text{nieuw}} = \text{clamp}\left(\text{EI}_{\text{oud}} + (T_{\text{aanvoer}} - T_{\text{aanvoer\_doel}}) \cdot \frac{\Delta t}{60},\ -300,\ +300\right)$$
+
+### 7. Warmtevraag-regressie & Bivalentiepunt
+Uit de `1 °C`-buitentemperatuurbins ($\ge 3$ bins) via kleinste-kwadratenregressie:
+$$Q_{\text{vraag}}(T_{\text{buiten}}) = a \cdot T_{\text{buiten}} + b, \qquad a = \frac{\sum (T_i - \bar{T})(Q_i - \bar{Q})}{\sum (T_i - \bar{T})^2}, \qquad b = \bar{Q} - a \cdot \bar{T}$$
+- **Warmteverlies bij `-10 °C`:** $Q_{\text{vraag}}(-10) = \max(0,\ -10a + b)\ [\text{kW}]$
+- **Bivalentiepunt:** laagste $T \in [-15, 14]\text{ °C}$ waarvoor $Q_{\text{vraag}}(T) \le Q_{\text{max, ref}}(T)$
+
+### 8. Warmteverliescoëfficiënt (`W/K`)
+Tijdgewogen gemiddelde tijdens actief verwarmen bij $T_{\text{kamer}} - T_{\text{buiten}} \ge 3{,}0\text{ K}$:
+$$H_{\text{verlies}} = \frac{\sum (Q_{\text{W}} \cdot \Delta t)}{\sum ((T_{\text{kamer}} - T_{\text{buiten}}) \cdot \Delta t)}\ \left[\frac{\text{W}}{\text{K}}\right], \qquad Q_{-10\text{ °C}} = \frac{H_{\text{verlies}} \times 30}{1000}\ [\text{kW}]$$
+
+### 9. Graaddagen (`Kd`) & Verbruik per graaddag (`kWh/Kd`)
+$$\bar{T}_{\text{buiten, dag}} = \frac{\sum (T_{\text{buiten}} \cdot \Delta t)}{\sum \Delta t}, \qquad \text{HDD}_{\text{dag}} = \max(0,\ 18{,}0 - \bar{T}_{\text{buiten, dag}})\ [\text{Kd}]$$
+$$\text{Verbruik per graaddag} = \frac{E_{\text{el, verwarming, dag}}}{\text{HDD}_{\text{dag}}}\ \left[\frac{\text{kWh}}{\text{Kd}}\right] \quad (\text{bij } \text{HDD}_{\text{dag}} \ge 0{,}5\text{ Kd})$$
+
+### 10. Defrost-verlies, Tapwater-aandeel & Gemiddelde looptijd
+- **Defrost-verlies (tijd):** $\frac{t_{\text{defrost, dag}}}{t_{\text{actief, dag}}} \times 100\%$ · **Defrost (stroom):** $\frac{E_{\text{el, defrost, dag}}}{E_{\text{el, totaal, dag}}} \times 100\%$
+- **Tapwater-aandeel (stroom):** $\frac{E_{\text{el, DHW, dag}}}{E_{\text{el, verwarming, dag}} + E_{\text{el, DHW, dag}}} \times 100\%$
+- **Gemiddelde looptijd per start:** $\frac{t_{\text{actief, dag}} / 60}{\text{Compressorstarts vandaag}}\ [\text{min}]$
+
+### 11. Kosten & besparing t.o.v. aardgas
+Met referentie `8,8 kWh` nuttige warmte per m³ aardgas:
+$$\text{Kosten per kWh warmte} = \frac{\text{Dagkosten (€)}}{E_{\text{th, dag}}}, \qquad \text{Besparing (€)} = \left(\frac{E_{\text{th, dag}}}{8{,}8} \times \text{gasprijs}\right) - \text{Dagkosten (€)}$$
+
+---
+
 ## Installatie via HACS
 
 1. Klik op de blauwe **Open in HACS**-knop bovenaan (of open **HACS → Integraties → ⋮ → Aangepaste repositories** en voeg `https://github.com/EvertJob/ha-cop-monitor` toe als categorie **Integratie**).
@@ -67,4 +126,4 @@ grid_options:
 
 ## Documentatie & Sensor-uitleg
 
-Alle configuratie-opties, alle 18 sensoren, de 2 reset-knoppen, de volledige kaarten-uitleg en alle officiële thermodynamische en SEPEMO-formules staan uitgebreid beschreven in **[docs/HANDLEIDING.md](docs/HANDLEIDING.md)**.
+Alle configuratie-opties, alle 24 sensoren, de 2 reset-knoppen, beide services (`simulate_sample` en `backfill_history`), de volledige kaarten-uitleg en de fabrieksspecificaties staan uitgebreid beschreven in **[docs/HANDLEIDING.md](docs/HANDLEIDING.md)**.
