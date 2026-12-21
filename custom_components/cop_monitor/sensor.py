@@ -1,8 +1,7 @@
-"""Sensor entities for COP Monitor v2."""
+"""Sensor entities for COP Monitor v3."""
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -63,6 +62,7 @@ async def async_setup_entry(
             coordinator, entry, "monthly_cop", "Maand-COP", "mdi:calendar-month"
         ),
         CopPeriodSensor(coordinator, entry, "total_scop", "Totaal SCOP", "mdi:sigma"),
+        CopSeasonSensor(coordinator, entry),
         CopEnergySensor(
             coordinator,
             entry,
@@ -86,7 +86,9 @@ async def async_setup_entry(
         ),
         CopDefrostSensor(coordinator, entry),
         CopExergySensor(coordinator, entry),
+        CopEnergyIntegralSensor(coordinator, entry),
         CopStartsSensor(coordinator, entry),
+        CopSeerSensor(coordinator, entry),
     ]
 
     if coordinator.price_entity:
@@ -143,6 +145,7 @@ class CopLiveSensor(_BaseCopSensor):
     def extra_state_attributes(self) -> dict[str, Any]:
         c = self._coordinator.calculator
         return {
+            "entry_id": self._entry.entry_id,
             "thermal_power_w": c.last_thermal_w,
             "electric_power_w": c.last_elec_w,
             "h2_power_w": c.last_h2_w,
@@ -150,10 +153,16 @@ class CopLiveSensor(_BaseCopSensor):
             "aux_pump_power_w": c.last_aux_w,
             "delta_t_c": c.last_delta_t,
             "mode": c.last_mode,
+            "mode_class": c.last_mode_class,
+            "status_since": c.status_since.isoformat() if c.status_since else None,
             "outside_temp_c": c.last_outside_temp,
+            "room_temp_c": c.last_room_temp,
+            "room_setpoint_c": c.last_room_setpoint,
+            "supply_setpoint_c": c.last_supply_setpoint,
             "fluid_heat_capacity": c.last_effective_cap,
             "carnot_cop": c.carnot_cop,
             "exergy_efficiency_pct": c.exergy_efficiency_pct,
+            "energy_integral_deg_min": round(c.energy_integral_deg_min, 1),
             "last_run_simulated": c.last_run_simulated,
             "daily_heating_cop": c.daily_heating_cop,
             "daily_dhw_cop": c.daily_dhw_cop,
@@ -272,6 +281,29 @@ class CopPeriodSensor(RestoreEntity, _BaseCopSensor):
         return {"current_day": day_str}
 
 
+class CopSeasonSensor(_BaseCopSensor):
+    """Heating season SCOP sensor (Oct 1 - Apr 30)."""
+
+    _attr_name = "Stookseizoen SCOP"
+    _attr_icon = "mdi:weather-snowy-rainy"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_season_scop"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.season_scop_h2
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self._coordinator.calculator.get_curve_payload()["season"]
+
+
 class CopEnergySensor(RestoreEntity, _BaseCopSensor):
     """Persistent daily kWh energy sensor."""
 
@@ -366,6 +398,45 @@ class CopExergySensor(_BaseCopSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"carnot_cop": self._coordinator.calculator.carnot_cop}
+
+
+class CopEnergyIntegralSensor(_BaseCopSensor):
+    """Degree-minutes Energy Integral sensor."""
+
+    _attr_name = "Energy Integral"
+    _attr_icon = "mdi:chart-bell-curve-cumulative"
+    _attr_native_unit_of_measurement = "°min"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_energy_integral"
+
+    @property
+    def native_value(self) -> float:
+        return round(self._coordinator.calculator.energy_integral_deg_min, 1)
+
+
+class CopSeerSensor(_BaseCopSensor):
+    """Cooling efficiency (SEER) sensor."""
+
+    _attr_name = "Koelrendement SEER"
+    _attr_icon = "mdi:snowflake"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_total_seer"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.total_seer
 
 
 class CopStartsSensor(RestoreEntity, _BaseCopSensor):

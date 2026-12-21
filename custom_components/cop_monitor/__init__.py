@@ -1,14 +1,15 @@
-"""COP Monitor v2 integration setup and event-driven coordinator."""
+"""COP Monitor v3 integration setup, WebSocket API, Store, and coordinator."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 import voluptuous as vol
 
+from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
@@ -17,7 +18,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
+    async_track_time_interval,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .calculator import (
@@ -37,6 +40,7 @@ from .const import (
     ATTR_RETURN_TEMP_C,
     ATTR_SUPPLY_TEMP_C,
     ATTR_THERMAL_POWER_W,
+    CARD_VERSION,
     CONF_AUX_PUMP_POWER_ENTITY,
     CONF_BUH_POWER_ENTITY,
     CONF_DEFROST_ENTITY,
@@ -51,7 +55,12 @@ from .const import (
     CONF_OUTSIDE_TEMP_ENTITY,
     CONF_POWER_ENTITY,
     CONF_PRICE_ENTITY,
+    CONF_REFERENCE_MODEL,
     CONF_RETURN_TEMP_ENTITY,
+    CONF_ROOM_SETPOINT_ENTITY,
+    CONF_ROOM_TEMP_ENTITY,
+    CONF_SILENT_MODE_ENTITY,
+    CONF_SUPPLY_SETPOINT_ENTITY,
     CONF_SUPPLY_TEMP_ENTITY,
     CONF_THERMAL_POWER_ENTITY,
     CONF_WATER_TEMP_COMPENSATION,
@@ -61,6 +70,7 @@ from .const import (
     DEFAULT_MAX_DT_SECONDS,
     DEFAULT_MIN_POWER_W,
     DEFAULT_NAME,
+    DEFAULT_REFERENCE_MODEL,
     DEFAULT_WATER_TEMP_COMPENSATION,
     DOMAIN,
     PLATFORMS,
@@ -101,7 +111,7 @@ class CopMonitorCoordinator:
     """Event-driven coordinator for a single heat pump COP Monitor entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        """Initialize the coordinator and its calculator."""
+        """Initialize the coordinator, Store, and calculator."""
         self.hass = hass
         self.entry = entry
         cfg = {**entry.data, **entry.options}
@@ -113,9 +123,13 @@ class CopMonitorCoordinator:
         self.thermal_power_entity: str | None = cfg.get(CONF_THERMAL_POWER_ENTITY) or None
         self.flow_entity: str | None = cfg.get(CONF_FLOW_ENTITY) or None
         self.supply_temp_entity: str | None = cfg.get(CONF_SUPPLY_TEMP_ENTITY) or None
+        self.supply_setpoint_entity: str | None = cfg.get(CONF_SUPPLY_SETPOINT_ENTITY) or None
         self.return_temp_entity: str | None = cfg.get(CONF_RETURN_TEMP_ENTITY) or None
+        self.room_temp_entity: str | None = cfg.get(CONF_ROOM_TEMP_ENTITY) or None
+        self.room_setpoint_entity: str | None = cfg.get(CONF_ROOM_SETPOINT_ENTITY) or None
         self.mode_entity: str | None = cfg.get(CONF_MODE_ENTITY) or None
         self.defrost_entity: str | None = cfg.get(CONF_DEFROST_ENTITY) or None
+        self.silent_mode_entity: str | None = cfg.get(CONF_SILENT_MODE_ENTITY) or None
         self.outside_temp_entity: str | None = cfg.get(CONF_OUTSIDE_TEMP_ENTITY) or None
         self.price_entity: str | None = cfg.get(CONF_PRICE_ENTITY) or None
 
@@ -132,11 +146,16 @@ class CopMonitorCoordinator:
             gas_price_per_m3=float(
                 cfg.get(CONF_GAS_PRICE_PER_M3, DEFAULT_GAS_PRICE_PER_M3)
             ),
+            reference_model=str(cfg.get(CONF_REFERENCE_MODEL, DEFAULT_REFERENCE_MODEL)),
         )
 
+        self._store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}_{entry.entry_id}"
+        )
         self._listeners: list[Callable[[], None]] = []
         self._unsub_state_listener: Callable[[], None] | None = None
         self._unsub_midnight_listener: Callable[[], None] | None = None
+        self._unsub_save_listener: Callable[[], None] | None = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -200,10 +219,10 @@ class CopMonitorCoordinator:
             return None
         return st.state
 
-    def _read_defrost(self) -> bool:
-        if not self.defrost_entity:
+    def _read_bool(self, entity_id: str | None) -> bool:
+        if not entity_id:
             return False
-        st = self.hass.states.get(self.defrost_entity)
+        st = self.hass.states.get(entity_id)
         if st is None or st.state in ("unknown", "unavailable", ""):
             return False
         return st.state.strip().lower() in ("on", "true", "1", "yes", "aan")
@@ -217,9 +236,13 @@ class CopMonitorCoordinator:
             self.thermal_power_entity,
             self.flow_entity,
             self.supply_temp_entity,
+            self.supply_setpoint_entity,
             self.return_temp_entity,
+            self.room_temp_entity,
+            self.room_setpoint_entity,
             self.mode_entity,
             self.defrost_entity,
+            self.silent_mode_entity,
             self.outside_temp_entity,
             self.price_entity,
         ]
@@ -236,9 +259,13 @@ class CopMonitorCoordinator:
             thermal_power_w=self._read_power(self.thermal_power_entity),
             flow_l_min=self._read_flow(self.flow_entity),
             supply_temp_c=self._read_float(self.supply_temp_entity),
+            supply_setpoint_c=self._read_float(self.supply_setpoint_entity),
             return_temp_c=self._read_float(self.return_temp_entity),
+            room_temp_c=self._read_float(self.room_temp_entity),
+            room_setpoint_c=self._read_float(self.room_setpoint_entity),
             mode=self._read_str(self.mode_entity),
-            defrost_active=self._read_defrost(),
+            defrost_active=self._read_bool(self.defrost_entity),
+            silent_active=self._read_bool(self.silent_mode_entity),
             outside_temp_c=self._read_float(self.outside_temp_entity),
             price_eur_kwh=self._read_float(self.price_entity),
             simulated=False,
@@ -246,7 +273,10 @@ class CopMonitorCoordinator:
         self._notify_listeners()
 
     async def async_start(self) -> None:
-        """Perform initial state read and subscribe to state + midnight events."""
+        """Load Store data, perform initial state read, and subscribe to listeners."""
+        stored = await self._store.async_load()
+        self.calculator.load_store_data(stored)
+
         self._process_current_states(dt_util.now())
         tracked = self._tracked_entities()
         if tracked:
@@ -256,15 +286,26 @@ class CopMonitorCoordinator:
         self._unsub_midnight_listener = async_track_time_change(
             self.hass, self._async_on_midnight, hour=0, minute=0, second=0
         )
+        self._unsub_save_listener = async_track_time_interval(
+            self.hass, self._async_periodic_save, timedelta(minutes=5)
+        )
 
     async def async_stop(self) -> None:
-        """Unsubscribe all listeners."""
+        """Persist Store data and unsubscribe all listeners."""
         if self._unsub_state_listener is not None:
             self._unsub_state_listener()
             self._unsub_state_listener = None
         if self._unsub_midnight_listener is not None:
             self._unsub_midnight_listener()
             self._unsub_midnight_listener = None
+        if self._unsub_save_listener is not None:
+            self._unsub_save_listener()
+            self._unsub_save_listener = None
+        await self._store.async_save(self.calculator.export_store_data())
+
+    async def _async_periodic_save(self, now: datetime) -> None:
+        """Periodically persist season & curve data."""
+        await self._store.async_save(self.calculator.export_store_data())
 
     @callback
     def _async_on_state_change(self, event: Event) -> None:
@@ -310,7 +351,10 @@ class CopMonitorCoordinator:
             thermal_power_w=thermal_power_w,
             flow_l_min=flow_l_min,
             supply_temp_c=supply_temp_c,
+            supply_setpoint_c=self._read_float(self.supply_setpoint_entity),
             return_temp_c=return_temp_c,
+            room_temp_c=self._read_float(self.room_temp_entity),
+            room_setpoint_c=self._read_float(self.room_setpoint_entity),
             mode=mode,
             outside_temp_c=self._read_float(self.outside_temp_entity),
             price_eur_kwh=self._read_float(self.price_entity),
@@ -334,7 +378,10 @@ def _resolve_coordinator(
     hass: HomeAssistant, entry_id: str | None, device_id: str | None
 ) -> CopMonitorCoordinator:
     """Resolve target CopMonitorCoordinator by entry_id or device_id."""
-    coordinators: dict[str, CopMonitorCoordinator] = hass.data.get(DOMAIN, {})
+    coordinators: dict[str, CopMonitorCoordinator] = {
+        k: v for k, v in hass.data.get(DOMAIN, {}).items()
+        if isinstance(v, CopMonitorCoordinator)
+    }
     if entry_id:
         if entry_id not in coordinators:
             raise ServiceValidationError(f"Onbekend entry_id: {entry_id}")
@@ -360,14 +407,43 @@ def _resolve_coordinator(
     )
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "cop_monitor/get_curve_data",
+        vol.Optional("entry_id"): cv.string,
+    }
+)
+@callback
+def _ws_get_curve_data(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return heating curve, bins, regression, and season data via WebSocket."""
+    coordinators = {
+        k: v for k, v in hass.data.get(DOMAIN, {}).items()
+        if isinstance(v, CopMonitorCoordinator)
+    }
+    entry_id = msg.get("entry_id")
+    coord = coordinators.get(entry_id) if entry_id else (
+        next(iter(coordinators.values())) if coordinators else None
+    )
+    if coord is None:
+        connection.send_error(msg["id"], "not_found", "Geen COP Monitor gevonden")
+        return
+    connection.send_result(msg["id"], coord.calculator.get_curve_payload())
+
+
 async def _async_register_card(hass: HomeAssistant) -> None:
-    """Register the bundled Lovelace cards JS once."""
+    """Register all bundled Lovelace card JS files once with cache-busting."""
     if hass.data[DOMAIN].get("_card_registered"):
         return
     frontend_dir = Path(__file__).parent / "frontend"
     cards = [
         ("cop-monitor-card.js", "/cop_monitor/cop-monitor-card.js"),
         ("cop-monitor-flow-card.js", "/cop_monitor/cop-monitor-flow-card.js"),
+        ("cop-monitor-banner-card.js", "/cop_monitor/cop-monitor-banner-card.js"),
+        ("cop-monitor-curve-card.js", "/cop_monitor/cop-monitor-curve-card.js"),
     ]
     try:
         from homeassistant.components.frontend import add_extra_js_url
@@ -383,7 +459,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         if static_paths:
             await hass.http.async_register_static_paths(static_paths)
             for url in urls:
-                add_extra_js_url(hass, f"{url}?v=2.2.2")
+                add_extra_js_url(hass, f"{url}?v={CARD_VERSION}")
             hass.data[DOMAIN]["_card_registered"] = True
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("Kon Lovelace-kaarten niet automatisch registreren: %s", err)
@@ -393,6 +469,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up COP Monitor from a config entry."""
     hass.data.setdefault(DOMAIN, {})
     await _async_register_card(hass)
+
+    if not hass.data[DOMAIN].get("_ws_registered"):
+        websocket_api.async_register_command(hass, _ws_get_curve_data)
+        hass.data[DOMAIN]["_ws_registered"] = True
 
     coordinator = CopMonitorCoordinator(hass, entry)
     hass.data[DOMAIN][entry.entry_id] = coordinator
@@ -438,16 +518,17 @@ async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a COP Monitor config entry cleanly."""
-    coordinator: CopMonitorCoordinator | None = hass.data.get(DOMAIN, {}).get(
-        entry.entry_id
-    )
-    if coordinator is not None:
+    coordinator = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if isinstance(coordinator, CopMonitorCoordinator):
         await coordinator.async_stop()
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
-        if not hass.data[DOMAIN]:
+        remaining = [
+            v for v in hass.data[DOMAIN].values() if isinstance(v, CopMonitorCoordinator)
+        ]
+        if not remaining:
             hass.services.async_remove(DOMAIN, SERVICE_SIMULATE_SAMPLE)
 
     return unload_ok

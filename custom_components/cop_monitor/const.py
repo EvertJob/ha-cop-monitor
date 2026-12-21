@@ -3,6 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "cop_monitor"
+CARD_VERSION = "3.0.0"
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BUTTON]
 
 CONF_NAME = "name"
@@ -12,11 +13,16 @@ CONF_AUX_PUMP_POWER_ENTITY = "aux_pump_power_entity"
 CONF_THERMAL_POWER_ENTITY = "thermal_power_entity"
 CONF_FLOW_ENTITY = "flow_entity"
 CONF_SUPPLY_TEMP_ENTITY = "supply_temp_entity"
+CONF_SUPPLY_SETPOINT_ENTITY = "supply_setpoint_entity"
 CONF_RETURN_TEMP_ENTITY = "return_temp_entity"
+CONF_ROOM_TEMP_ENTITY = "room_temp_entity"
+CONF_ROOM_SETPOINT_ENTITY = "room_setpoint_entity"
 CONF_MODE_ENTITY = "mode_entity"
 CONF_DEFROST_ENTITY = "defrost_entity"
+CONF_SILENT_MODE_ENTITY = "silent_mode_entity"
 CONF_OUTSIDE_TEMP_ENTITY = "outside_temp_entity"
 CONF_PRICE_ENTITY = "price_entity"
+CONF_REFERENCE_MODEL = "reference_model"
 
 CONF_MIN_POWER_W = "min_power_w"
 CONF_MAX_COP = "max_cop"
@@ -32,8 +38,12 @@ DEFAULT_FLUID_HEAT_CAPACITY = 1.163
 DEFAULT_WATER_TEMP_COMPENSATION = True
 DEFAULT_MAX_DT_SECONDS = 600
 DEFAULT_GAS_PRICE_PER_M3 = 1.30
-GAS_USEFUL_KWH_PER_M3 = 8.8  # ~9.77 kWh/m3 * 90% HR-ketel rendement
+DEFAULT_REFERENCE_MODEL = "daikin_altherma_3_8"
+GAS_USEFUL_KWH_PER_M3 = 8.8
 MIN_VALID_COP = 0.1
+
+MAX_RECENT_SAMPLES = 450
+MIN_SAMPLE_INTERVAL_SEC = 180  # 3 min between scatter points
 
 SERVICE_SIMULATE_SAMPLE = "simulate_sample"
 ATTR_ENTRY_ID = "entry_id"

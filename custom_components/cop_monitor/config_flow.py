@@ -1,4 +1,4 @@
-"""Config flow and options flow with auto-suggestions for COP Monitor v2."""
+"""Config flow and options flow with auto-suggestions for COP Monitor v3."""
 
 from __future__ import annotations
 
@@ -25,7 +25,12 @@ from .const import (
     CONF_OUTSIDE_TEMP_ENTITY,
     CONF_POWER_ENTITY,
     CONF_PRICE_ENTITY,
+    CONF_REFERENCE_MODEL,
     CONF_RETURN_TEMP_ENTITY,
+    CONF_ROOM_SETPOINT_ENTITY,
+    CONF_ROOM_TEMP_ENTITY,
+    CONF_SILENT_MODE_ENTITY,
+    CONF_SUPPLY_SETPOINT_ENTITY,
     CONF_SUPPLY_TEMP_ENTITY,
     CONF_THERMAL_POWER_ENTITY,
     CONF_WATER_TEMP_COMPENSATION,
@@ -35,9 +40,11 @@ from .const import (
     DEFAULT_MAX_DT_SECONDS,
     DEFAULT_MIN_POWER_W,
     DEFAULT_NAME,
+    DEFAULT_REFERENCE_MODEL,
     DEFAULT_WATER_TEMP_COMPENSATION,
     DOMAIN,
 )
+from .specs import HEAT_PUMP_SPECS
 
 
 def _suggest_entities(hass: HomeAssistant) -> dict[str, str]:
@@ -97,15 +104,19 @@ def _suggest_entities(hass: HomeAssistant) -> dict[str, str]:
 
         if is_temp:
             if any(k in text for k in ("leaving", "aanvoer", "supply")):
-                s = 5
-                if "water_leaving" in eid_l:
-                    s += 3
-                _consider(CONF_SUPPLY_TEMP_ENTITY, s, eid)
+                if "setpoint" in text:
+                    _consider(CONF_SUPPLY_SETPOINT_ENTITY, 6, eid)
+                else:
+                    s = 5 + (3 if "water_leaving" in eid_l else 0)
+                    _consider(CONF_SUPPLY_TEMP_ENTITY, s, eid)
             if any(k in text for k in ("inlet", "return", "retour")):
-                s = 5
-                if "water_inlet" in eid_l:
-                    s += 3
+                s = 5 + (3 if "water_inlet" in eid_l else 0)
                 _consider(CONF_RETURN_TEMP_ENTITY, s, eid)
+            if any(k in text for k in ("room", "ruimte", "binnen")):
+                if "setpoint" in text:
+                    _consider(CONF_ROOM_SETPOINT_ENTITY, 6, eid)
+                elif "altherma" in text or eid_l == "sensor.roomtemperature":
+                    _consider(CONF_ROOM_TEMP_ENTITY, 6, eid)
             if any(k in text for k in ("outdoor", "outside", "buiten")):
                 s = 4
                 if "altherma" in text or eid_l == "sensor.outdoor_temperature":
@@ -115,19 +126,17 @@ def _suggest_entities(hass: HomeAssistant) -> dict[str, str]:
                 _consider(CONF_OUTSIDE_TEMP_ENTITY, s, eid)
 
         if any(k in eid_l for k in ("i_o_mode", "operation_mode", "bedrijfsmodus")):
-            s = 5
-            if "i_o_mode" in eid_l:
-                s += 3
+            s = 5 + (3 if "i_o_mode" in eid_l else 0)
             _consider(CONF_MODE_ENTITY, s, eid)
 
         if any(k in eid_l for k in ("defrost", "ontdooi")):
-            s = 6
-            _consider(CONF_DEFROST_ENTITY, s, eid)
+            _consider(CONF_DEFROST_ENTITY, 6, eid)
+
+        if any(k in eid_l for k in ("stille_modus", "low_noise", "silent", "fluister")):
+            _consider(CONF_SILENT_MODE_ENTITY, 6, eid)
 
         if is_price or any(k in text for k in ("electricity_price", "stroomprijs", "energieprijs")):
-            s = 4
-            if "single" in eid_l or "normal" in eid_l:
-                s += 2
+            s = 4 + (2 if ("single" in eid_l or "normal" in eid_l) else 0)
             _consider(CONF_PRICE_ENTITY, s, eid)
 
     return {field: pair[1] for field, pair in best.items()}
@@ -176,14 +185,33 @@ def _build_schema(
         (CONF_THERMAL_POWER_ENTITY, "sensor"),
         (CONF_FLOW_ENTITY, "sensor"),
         (CONF_SUPPLY_TEMP_ENTITY, "sensor"),
+        (CONF_SUPPLY_SETPOINT_ENTITY, "sensor"),
         (CONF_RETURN_TEMP_ENTITY, "sensor"),
+        (CONF_ROOM_TEMP_ENTITY, "sensor"),
+        (CONF_ROOM_SETPOINT_ENTITY, "sensor"),
         (CONF_MODE_ENTITY, "sensor"),
         (CONF_DEFROST_ENTITY, ["sensor", "binary_sensor"]),
+        (CONF_SILENT_MODE_ENTITY, ["sensor", "binary_sensor"]),
         (CONF_OUTSIDE_TEMP_ENTITY, "sensor"),
         (CONF_PRICE_ENTITY, "sensor"),
     ):
         k, sel = _opt_entity(opt_key, dom)
         fields[k] = sel
+
+    spec_options = [
+        selector.SelectOptionDict(value=k, label=v["label"])
+        for k, v in HEAT_PUMP_SPECS.items()
+    ]
+    fields[
+        vol.Optional(
+            CONF_REFERENCE_MODEL,
+            default=d.get(CONF_REFERENCE_MODEL, DEFAULT_REFERENCE_MODEL),
+        )
+    ] = selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=spec_options, mode=selector.SelectSelectorMode.DROPDOWN
+        )
+    )
 
     fields[
         vol.Optional(
