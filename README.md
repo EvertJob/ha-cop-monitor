@@ -4,6 +4,8 @@
 
 Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant, gebouwd volgens het **SEPEMO-raamwerk (H2, H3, H4)** met nauwkeurige energie-integratie, defrost- en pendeldetectie, exergetisch rendement (Carnot) en automatische sensor-suggesties.
 
+> 📖 **[Volledige technische handleiding (integratie, kaarten & officiële formules)](docs/HANDLEIDING.md)**
+
 ## Belangrijkste functies
 
 - **Automatische entiteitsdetectie:** Scant je Home Assistant-sensoren bij het toevoegen en stelt passende vermogens-, flow-, temperatuur-, modus-, defrost- en prijssensoren voor.
