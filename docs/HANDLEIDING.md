@@ -197,65 +197,131 @@ Alle 4 de kaarten worden automatisch geregistreerd via `add_extra_js_url(hass, f
 - `m³/h` → `L/min`: $\dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}$
 
 ### 6.2 Thermisch vermogen & watercompensatie
-$$Q_{\text{W}} = \dot{V}_{\text{L/min}} \times 60 \times C_{\text{eff}} \times (T_{\text{aanvoer}} - T_{\text{retour}})$$
-Met `water_temp_compensation = true` op $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$ (begrensd op $0\text{–}90\text{ °C}$):
-$$\rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2, \qquad c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2$$
-$$C_{\text{eff}} = \frac{\rho(T_{\text{gem}}) \cdot c_p(T_{\text{gem}})}{3{,}6}\ \left[\frac{\text{Wh}}{\text{L}\cdot\text{K}}\right]$$
+
+```math
+Q_{\text{W}} = \dot{V}_{\text{L/min}} \times 60 \times C_{\text{eff}} \times (T_{\text{aanvoer}} - T_{\text{retour}})
+```
+
+Met `water_temp_compensation = true` op $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$ (begrensd op 0–90 °C):
+
+```math
+\rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2, \qquad c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2
+```
+
+```math
+C_{\text{eff}} = \frac{\rho(T_{\text{gem}}) \cdot c_p(T_{\text{gem}})}{3{,}6}\ \left[\frac{\text{Wh}}{\text{L}\cdot\text{K}}\right]
+```
+
 Bij een glycolmengsel kan `water_temp_compensation` uitgeschakeld worden en geldt handmatig `fluid_heat_capacity` (standaard `1.163 Wh/(L·K)`).
 
 ### 6.3 Begrensde trapezium-energie-integratie
-Voor $0 < \Delta t \le \text{max\_dt\_seconds}$ (`dt_util.now()`, lokale tijd):
-$$\Delta E_{\text{kWh}} = \frac{P_{\text{vorige}} + P_{\text{huidige}}}{2} \times \frac{\Delta t}{3.600.000}$$
+Voor $0 < \Delta t \le \text{max-dt}$ (`dt_util.now()`, lokale tijd):
+
+```math
+\Delta E_{\text{kWh}} = \frac{P_{\text{vorige}} + P_{\text{huidige}}}{2} \times \frac{\Delta t}{3.600.000}
+```
+
 Bij gaten groter dan `max_dt_seconds` (bijv. na herstart of sensoruitval) wordt het gat overgeslagen om spookverbruik te voorkomen.
 
 ### 6.4 Energy Integral (graadminuten)
 Tijdens actief verwarmen (`mode_class == "heating"` en $P_{\text{el}} \ge P_{\text{min}}$):
-$$\text{EI}_{\text{nieuw}} = \text{clamp}\left(\text{EI}_{\text{oud}} + (T_{\text{aanvoer}} - T_{\text{aanvoer\_doel}}) \cdot \frac{\Delta t}{60},\ -300,\ +300\right)\ \left[\text{°min}\right]$$
+
+```math
+\text{EI}_{\text{nieuw}} = \text{clamp}\left(\text{EI}_{\text{oud}} + (T_{\text{aanvoer}} - T_{\text{doel}}) \cdot \frac{\Delta t}{60},\ -300,\ +300\right)\ \left[\text{°min}\right]
+```
+
 Wanneer de warmtepomp in rust/idle is, wordt de Energy Integral gereset naar `0 °min`.
 
 ### 6.5 SEPEMO H2 / H3 / H4, COP, SCOP & SEER
 - **H2:** compressor/unit (`power_entity`)
 - **H3:** H2 + BUH (`buh_power_entity`)
 - **H4:** H3 + externe pompen (`aux_pump_power_entity`)
-- **Live COP:** $\text{COP}_{\text{live}} = \frac{Q_{\text{W}}}{P_{\text{el, totaal}}}$, mits niet in defrost, $P_{\text{el, totaal}} \ge P_{\text{min}}$ en $0{,}1 \le \text{COP}_{\text{live}} \le \text{max\_cop}$.
+- **Live COP:** $\text{COP}_{\text{live}} = \frac{Q_{\text{W}}}{P_{\text{el, totaal}}}$, mits niet in defrost, $P_{\text{el, totaal}} \ge P_{\text{min}}$ en $0{,}1 \le \text{COP}_{\text{live}} \le \text{max-cop}$.
 - **SCOP / SPF (Dag, Maand, Totaal, Seizoen):**
-$$\text{SCOP} = \frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}$$
+
+```math
+\text{SCOP} = \frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}
+```
+
 (altijd gewogen over de totale energie, nooit een ongewogen gemiddelde van losse COP-metingen).
 - **SEER:** bij actief koelen ($T_{\text{aanvoer}} < T_{\text{retour}}$ en `cooling`-modus) apart bijgehouden als $\frac{\sum E_{\text{koel, th}}}{\sum E_{\text{koel, el}}}$.
 
 ### 6.6 Carnot-COP & Exergetisch rendement
-$$\text{COP}_{\text{Carnot}} = \frac{T_{\text{aanvoer}} + 273{,}15}{T_{\text{aanvoer}} - T_{\text{buiten}}}, \qquad \eta_{\text{ex}} = \frac{\text{COP}_{\text{live}}}{\text{COP}_{\text{Carnot}}} \times 100\%$$
+
+```math
+\text{COP}_{\text{Carnot}} = \frac{T_{\text{aanvoer}} + 273{,}15}{T_{\text{aanvoer}} - T_{\text{buiten}}}, \qquad \eta_{\text{ex}} = \frac{\text{COP}_{\text{live}}}{\text{COP}_{\text{Carnot}}} \times 100\%
+```
 
 ### 6.7 Warmtevraag-regressie & Bivalentiepunt
 Uit alle `1 °C`-buitentemperatuurbins (minimaal 3 bins) wordt via kleinste-kwadratenregressie de lineaire warmtevraag bepaald:
-$$Q_{\text{vraag}}(T_{\text{buiten}}) = a \cdot T_{\text{buiten}} + b$$
-$$a = \frac{\sum (T_i - \bar{T})(Q_i - \bar{Q})}{\sum (T_i - \bar{T})^2}, \qquad b = \bar{Q} - a \cdot \bar{T}$$
+
+```math
+Q_{\text{vraag}}(T_{\text{buiten}}) = a \cdot T_{\text{buiten}} + b
+```
+
+```math
+a = \frac{\sum (T_i - \bar{T})(Q_i - \bar{Q})}{\sum (T_i - \bar{T})^2}, \qquad b = \bar{Q} - a \cdot \bar{T}
+```
+
 - **Warmteverlies bij `-10 °C`:** $Q_{\text{vraag}}(-10) = \max(0,\ -10a + b)$ in `kW`.
-- **Bivalentiepunt:** de laagste buitentemperatuur $T \in [-15, 14]\text{ °C}$ waarvoor $Q_{\text{vraag}}(T) \le Q_{\text{max, ref}}(T)$ volgens `specs.py`.
+- **Bivalentiepunt:** de laagste buitentemperatuur $T \in [-15, 14]$ °C waarvoor $Q_{\text{vraag}}(T) \le Q_{\text{max, ref}}(T)$ volgens `specs.py`.
 
 ### 6.8 Warmteverliescoëfficiënt (`W/K`)
-Tijdens actief verwarmen (niet-gesimuleerd) bij $\Delta T_{\text{binnen-buiten}} = T_{\text{kamer}} - T_{\text{buiten}} \ge 3{,}0\text{ K}$ wordt tijdgewogen geïntegreerd over het stookseizoen:
-$$H_{\text{verlies}} = \frac{\sum (Q_{\text{W}} \cdot \Delta t)}{\sum ((T_{\text{kamer}} - T_{\text{buiten}}) \cdot \Delta t)}\ \left[\frac{\text{W}}{\text{K}}\right]$$
-De bijbehorende schatting bij `-10 °C` (t.o.v. `20 °C` binnen, $\Delta T = 30\text{ K}$) is:
-$$Q_{-10\text{ °C, schatting}} = \frac{H_{\text{verlies}} \times 30}{1000}\ [\text{kW}]$$
+Tijdens actief verwarmen (niet-gesimuleerd) bij $\Delta T_{\text{binnen-buiten}} = T_{\text{kamer}} - T_{\text{buiten}} \ge 3{,}0$ K wordt tijdgewogen geïntegreerd over het stookseizoen:
+
+```math
+H_{\text{verlies}} = \frac{\sum (Q_{\text{W}} \cdot \Delta t)}{\sum ((T_{\text{kamer}} - T_{\text{buiten}}) \cdot \Delta t)}\ \left[\frac{\text{W}}{\text{K}}\right]
+```
+
+De bijbehorende schatting bij `-10 °C` (t.o.v. `20 °C` binnen, $\Delta T = 30$ K) is:
+
+```math
+Q_{-10\text{ °C, schatting}} = \frac{H_{\text{verlies}} \times 30}{1000}\ [\text{kW}]
+```
 
 ### 6.9 Graaddagen (`Kd`) & Verbruik per graaddag (`kWh/Kd`)
 De tijdgewogen gemiddelde buitentemperatuur vandaag is:
-$$\bar{T}_{\text{buiten, dag}} = \frac{\sum (T_{\text{buiten}} \cdot \Delta t)}{\sum \Delta t}$$
+
+```math
+\bar{T}_{\text{buiten, dag}} = \frac{\sum (T_{\text{buiten}} \cdot \Delta t)}{\sum \Delta t}
+```
+
 Daaruit volgen de verwarmingsgraaddagen (referentie `18 °C`):
-$$\text{HDD}_{\text{dag}} = \max(0,\ 18{,}0 - \bar{T}_{\text{buiten, dag}})\ [\text{Kd}]$$
-En het genormaliseerde verwarmingsverbruik per graaddag (indien $\text{HDD}_{\text{dag}} \ge 0{,}5\text{ Kd}$):
-$$\text{Verbruik per graaddag} = \frac{E_{\text{el, verwarming, dag}}}{\text{HDD}_{\text{dag}}}\ \left[\frac{\text{kWh}}{\text{Kd}}\right]$$
+
+```math
+\text{HDD}_{\text{dag}} = \max(0,\ 18{,}0 - \bar{T}_{\text{buiten, dag}})\ [\text{Kd}]
+```
+
+En het genormaliseerde verwarmingsverbruik per graaddag (indien $\text{HDD}_{\text{dag}} \ge 0{,}5$ Kd):
+
+```math
+\text{Verbruik per graaddag} = \frac{E_{\text{el, verwarming, dag}}}{\text{HDD}_{\text{dag}}}\ \left[\frac{\text{kWh}}{\text{Kd}}\right]
+```
 
 ### 6.10 Defrost-verlies, Tapwater-aandeel & Gemiddelde looptijd
-- **Defrost-verlies (tijd):** $\frac{t_{\text{defrost, dag}}}{t_{\text{actief, dag}}} \times 100\%$ (en elektrisch aandeel: $\frac{E_{\text{el, defrost, dag}}}{E_{\text{el, totaal, dag}}} \times 100\%$).
-- **Tapwater-aandeel (elektrisch):** $\frac{E_{\text{el, DHW, dag}}}{E_{\text{el, verwarming, dag}} + E_{\text{el, DHW, dag}}} \times 100\%$ (thermisch aandeel: $\frac{E_{\text{th, DHW, dag}}}{E_{\text{th, totaal, dag}}} \times 100\%$).
-- **Gemiddelde looptijd per start:** $\frac{t_{\text{actief, dag}} / 60}{\text{Compressorstarts vandaag}}\ [\text{min}]$.
+
+```math
+\text{Defrost-verlies (tijd)} = \frac{t_{\text{defrost, dag}}}{t_{\text{actief, dag}}} \times 100\%, \qquad \text{Defrost (stroom)} = \frac{E_{\text{el, defrost, dag}}}{E_{\text{el, totaal, dag}}} \times 100\%
+```
+
+```math
+\text{Tapwater-aandeel (stroom)} = \frac{E_{\text{el, DHW, dag}}}{E_{\text{el, verwarming, dag}} + E_{\text{el, DHW, dag}}} \times 100\%, \qquad \text{Tapwater (warmte)} = \frac{E_{\text{th, DHW, dag}}}{E_{\text{th, totaal, dag}}} \times 100\%
+```
+
+```math
+\text{Gemiddelde looptijd per start} = \frac{t_{\text{actief, dag}} / 60}{\text{Compressorstarts vandaag}}\ [\text{min}]
+```
 
 ### 6.11 Kosten & besparing t.o.v. aardgas
 Met referentie `8,8 kWh` nuttige warmte per m³ aardgas (HR-ketel):
-$$\text{Kosten per kWh warmte} = \frac{\text{Dagkosten (€)}}{E_{\text{th, dag}}}\ \left[\frac{\text{€}}{\text{kWh}}\right]$$
-$$\text{Besparing (€)} = \left(\frac{E_{\text{th, dag}}}{8{,}8} \times \text{gasprijs (€/m}^3\text{)}\right) - \text{Dagkosten (€)}$$
+
+```math
+\text{Kosten per kWh warmte} = \frac{\text{Dagkosten (€)}}{E_{\text{th, dag}}}\ \left[\frac{\text{€}}{\text{kWh}}\right]
+```
+
+```math
+\text{Besparing (€)} = \left(\frac{E_{\text{th, dag}}}{8{,}8} \times \text{gasprijs (€/m}^3\text{)}\right) - \text{Dagkosten (€)}
+```
 
 ---
 
