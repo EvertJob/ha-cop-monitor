@@ -25,7 +25,7 @@ class CopMonitorFlowCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 6;
+    return 7;
   }
 
   set hass(hass) {
@@ -53,6 +53,11 @@ class CopMonitorFlowCard extends HTMLElement {
     return st.state;
   }
 
+  _isOn(st) {
+    if (!st) return false;
+    return ["on", "true", "1", "aan"].includes(String(st.state).trim().toLowerCase());
+  }
+
   _render() {
     if (!this._hass || !this.shadowRoot) return;
     const p = this._config.prefix || "warmtepomp";
@@ -69,6 +74,7 @@ class CopMonitorFlowCard extends HTMLElement {
     ]);
     const supplySetSt = this._pick("supply_setpoint_entity", ["sensor.leaving_water_setpoint"]);
     const returnSt = this._pick("return_temp_entity", ["sensor.water_inlet_temperature"]);
+    const targetDtSt = this._pick("target_delta_t_entity", ["sensor.delta_t_heating"]);
     const flowSt = this._pick("flow_entity", ["sensor.flowpump"]);
     const pumpPctSt = this._pick("pump_level_entity", ["sensor.water_pump_level"]);
     const pressureSt = this._pick("pressure_entity", ["sensor.water_pressure"]);
@@ -89,14 +95,23 @@ class CopMonitorFlowCard extends HTMLElement {
     const modeSt = this._pick("mode_entity", ["sensor.i_o_mode", "sensor.operation_mode"]);
     const defrostSt = this._pick("defrost_entity", ["sensor.defrost_operation"]);
     const freqSt = this._pick("compressor_freq_entity", ["sensor.inverter_frequency"]);
+    const currSt = this._pick("compressor_current_entity", ["sensor.inverter_current"]);
     const dischSt = this._pick("discharge_temp_entity", ["sensor.dampleidingtemperatuur"]);
     const suctSt = this._pick("suction_temp_entity", ["sensor.suction_pipe_temperature"]);
+    const hexSt = this._pick("heat_exchanger_temp_entity", ["sensor.heat_exchanger_temperature"]);
+    const liqSt = this._pick("liquid_temp_entity", ["sensor.refrigerator_liquid_temperature"]);
+
+    const thermoSt = this._pick("thermostat_entity", ["sensor.thermostat"]);
+    const flowSwSt = this._pick("flow_switch_entity", ["sensor.water_flow_switch"]);
+    const waterPumpOpSt = this._pick("water_pump_op_entity", ["sensor.water_pump_operation"]);
+    const circPumpSt = this._pick("circ_pump_entity", ["sensor.circulation_pump"]);
+    const reheatSt = this._pick("reheat_entity", ["sensor.reheat"]);
+    const freezeSt = this._pick("freeze_entity", ["sensor.vries_beveiliging"]);
+    const silentSt = this._pick("silent_entity", ["sensor.stille_modus", "sensor.low_noise_control"]);
 
     const mode = copAttrs.mode || this._str(modeSt, "Rust");
     const modeL = String(mode).toLowerCase();
-    const isDefrost =
-      (defrostSt && String(defrostSt.state).toLowerCase() === "on") ||
-      modeL.includes("defrost");
+    const isDefrost = this._isOn(defrostSt) || modeL.includes("defrost");
     const isDhw = !isDefrost && (modeL.includes("dhw") || modeL.includes("water") || modeL.includes("boiler"));
     const isCooling = !isDefrost && modeL.includes("cool");
 
@@ -114,6 +129,7 @@ class CopMonitorFlowCard extends HTMLElement {
         : supplyVal !== "—" && returnVal !== "—"
           ? (Number(supplyVal) - Number(returnVal)).toFixed(1)
           : "—";
+    const targetDt = this._num(targetDtSt, 0);
 
     const liveCop = this._num(liveCopSt, 2);
     const outsideVal = this._num(outsideSt, 1);
@@ -126,17 +142,26 @@ class CopMonitorFlowCard extends HTMLElement {
     const pumpPct = this._num(pumpPctSt, 0);
     const pressureStr = this._num(pressureSt, 2);
     const freqStr = this._num(freqSt, 0);
+    const currStr = this._num(currSt, 1);
     const dischStr = this._num(dischSt, 1);
     const suctStr = this._num(suctSt, 1);
+    const hexStr = this._num(hexSt, 1);
+    const liqStr = this._num(liqSt, 1);
 
-    const flowColor = isDefrost
-      ? "#38bdf8"
-      : isCooling
-        ? "#3b82f6"
-        : "#ef4444";
+    const flowColor = isDefrost ? "#38bdf8" : isCooling ? "#3b82f6" : "#ef4444";
     const returnColor = "#38bdf8";
     const houseActive = isRunning && !isDhw;
     const dhwActive = isRunning && isDhw;
+
+    const statusChips = [
+      thermoSt ? { lbl: "Thermostaat", on: this._isOn(thermoSt) } : null,
+      flowSwSt ? { lbl: "Flowswitch", on: this._isOn(flowSwSt) } : null,
+      waterPumpOpSt ? { lbl: "Waterpomp", on: this._isOn(waterPumpOpSt) } : null,
+      circPumpSt ? { lbl: "Circulatie", on: this._isOn(circPumpSt) } : null,
+      reheatSt ? { lbl: "Reheat", on: this._isOn(reheatSt) } : null,
+      freezeSt ? { lbl: "Vriesbev.", on: this._isOn(freezeSt) } : null,
+      silentSt ? { lbl: "Stille modus", on: this._isOn(silentSt) } : null,
+    ].filter(Boolean);
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -234,8 +259,28 @@ class CopMonitorFlowCard extends HTMLElement {
           to { transform: rotate(360deg); }
         }
         .fan-spin {
-          transform-origin: 65px 158px;
+          transform-origin: 73px 138px;
           animation: spin 2.2s linear infinite;
+        }
+        .chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 10px;
+          padding-top: 8px;
+          border-top: 1px solid rgba(127, 127, 127, 0.16);
+        }
+        .chip {
+          font-size: 11px;
+          padding: 3px 8px;
+          border-radius: 8px;
+          background: rgba(127, 127, 127, 0.1);
+          color: var(--secondary-text-color);
+        }
+        .chip.on {
+          background: rgba(46, 204, 113, 0.18);
+          color: #2ecc71;
+          font-weight: 600;
         }
       </style>
       <ha-card>
@@ -248,7 +293,7 @@ class CopMonitorFlowCard extends HTMLElement {
           </div>
         </div>
 
-        <svg viewBox="0 0 640 310" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="tankGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#ef4444" stop-opacity="0.75"/>
@@ -256,92 +301,109 @@ class CopMonitorFlowCard extends HTMLElement {
             </linearGradient>
           </defs>
 
-          <!-- PIPES: Outdoor <-> Hydrobox (refrigerant / circuit) -->
-          <path d="M 122 145 L 225 145" class="pipe-bg"/>
-          <path d="M 122 145 L 225 145" class="${isRunning ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
-          <path d="M 225 190 L 122 190" class="pipe-bg"/>
-          <path d="M 225 190 L 122 190" class="${isRunning ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
+          <!-- PIPES: Outdoor <-> Hydrobox -->
+          <path d="M 134 140 L 222 140" class="pipe-bg"/>
+          <path d="M 134 140 L 222 140" class="${isRunning ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
+          <path d="M 222 190 L 134 190" class="pipe-bg"/>
+          <path d="M 222 190 L 134 190" class="${isRunning ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
 
-          <!-- PIPES: Hydrobox -> 3-way valve -> House (top right) -->
-          <path d="M 355 135 L 405 135 L 405 88 L 455 88" class="pipe-bg"/>
-          <path d="M 355 135 L 405 135 L 405 88 L 455 88" class="${houseActive ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
+          <!-- PIPES: Hydrobox -> 3-way valve -> House -->
+          <path d="M 358 135 L 405 135 L 405 88 L 455 88" class="pipe-bg"/>
+          <path d="M 358 135 L 405 135 L 405 88 L 455 88" class="${houseActive ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
 
           <!-- PIPES: House Return -> Hydrobox -->
-          <path d="M 455 122 L 422 122 L 422 195 L 355 195" class="pipe-bg"/>
-          <path d="M 455 122 L 422 122 L 422 195 L 355 195" class="${houseActive ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
+          <path d="M 455 122 L 422 122 L 422 195 L 358 195" class="pipe-bg"/>
+          <path d="M 455 122 L 422 122 L 422 195 L 358 195" class="${houseActive ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
 
-          <!-- PIPES: 3-way valve -> DHW Tank (bottom right) -->
+          <!-- PIPES: 3-way valve -> DHW Tank -->
           <path d="M 405 135 L 405 225 L 465 225" class="pipe-bg"/>
           <path d="M 405 135 L 405 225 L 465 225" class="${dhwActive ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
 
           <!-- PIPES: DHW Return -> Hydrobox -->
-          <path d="M 465 258 L 385 258 L 385 195 L 355 195" class="pipe-bg"/>
-          <path d="M 465 258 L 385 258 L 385 195 L 355 195" class="${dhwActive ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
+          <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="pipe-bg"/>
+          <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="${dhwActive ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
 
           <!-- 3-WAY VALVE -->
           <circle cx="405" cy="135" r="10" fill="var(--card-background-color, #1c1c1e)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
           <text x="405" y="138.5" text-anchor="middle" class="val-sm" style="font-size:9px">3W</text>
 
           <!-- OUTDOOR UNIT -->
-          <rect x="14" y="75" width="108" height="170" class="box"/>
-          <text x="68" y="95" text-anchor="middle" class="lbl">BUITENUNIT</text>
-          <text x="68" y="114" text-anchor="middle" class="val">${outsideVal} °C</text>
+          <rect x="12" y="55" width="122" height="218" class="box"/>
+          <text x="73" y="75" text-anchor="middle" class="lbl">BUITENUNIT</text>
+          <text x="73" y="94" text-anchor="middle" class="val">${outsideVal} °C</text>
           <!-- Fan icon -->
-          <circle cx="65" cy="158" r="24" fill="none" stroke="rgba(127,127,127,0.4)" stroke-width="1.5"/>
+          <circle cx="73" cy="138" r="24" fill="none" stroke="rgba(127,127,127,0.4)" stroke-width="1.5"/>
           <g class="${isRunning ? "fan-spin" : ""}">
-            <path d="M65 138 C72 145, 72 153, 65 158 C58 153, 58 145, 65 138 Z" fill="rgba(56,189,248,0.65)"/>
-            <path d="M85 158 C78 165, 70 165, 65 158 C70 151, 78 151, 85 158 Z" fill="rgba(56,189,248,0.65)"/>
-            <path d="M65 178 C58 171, 58 163, 65 158 C72 163, 72 171, 65 178 Z" fill="rgba(56,189,248,0.65)"/>
-            <path d="M45 158 C52 151, 60 151, 65 158 C60 165, 52 165, 45 158 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M73 118 C80 125, 80 133, 73 138 C66 133, 66 125, 73 118 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M93 138 C86 145, 78 145, 73 138 C78 131, 86 131, 93 138 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M73 158 C66 151, 66 143, 73 138 C80 143, 80 151, 73 158 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M53 138 C60 131, 68 131, 73 138 C68 145, 60 145, 53 138 Z" fill="rgba(56,189,248,0.65)"/>
           </g>
-          <circle cx="65" cy="158" r="4" fill="var(--primary-text-color)"/>
-          <text x="68" y="202" text-anchor="middle" class="val-sm">${Math.round(elecW)} W · ${freqStr} rps</text>
-          <text x="68" y="218" text-anchor="middle" class="lbl">Pers: ${dischStr} °C</text>
-          <text x="68" y="233" text-anchor="middle" class="lbl">Zuig: ${suctStr} °C</text>
+          <circle cx="73" cy="138" r="4" fill="var(--primary-text-color)"/>
+          <text x="73" y="182" text-anchor="middle" class="val-sm">${Math.round(elecW)} W · ${freqStr} rps</text>
+          <text x="73" y="198" text-anchor="middle" class="lbl">Stroom: ${currStr} A</text>
+          <text x="73" y="214" text-anchor="middle" class="lbl">Pers / Zuig: ${dischStr} / ${suctStr} °C</text>
+          <text x="73" y="230" text-anchor="middle" class="lbl">Verdamper: ${hexStr} °C</text>
+          <text x="73" y="246" text-anchor="middle" class="lbl">Vloeistof: ${liqStr} °C</text>
 
           <!-- HYDROBOX / INDOOR UNIT -->
-          <rect x="225" y="68" width="130" height="196" class="box"/>
-          <text x="290" y="88" text-anchor="middle" class="lbl">HYDROBOX</text>
-          <text x="290" y="106" text-anchor="middle" class="val">${Math.round(thermalW)} W</text>
+          <rect x="222" y="55" width="136" height="218" class="box"/>
+          <text x="290" y="75" text-anchor="middle" class="lbl">HYDROBOX</text>
+          <text x="290" y="94" text-anchor="middle" class="val">${Math.round(thermalW)} W</text>
 
-          <text x="236" y="130" class="lbl">Aanvoer</text>
-          <text x="344" y="130" text-anchor="end" class="val-sm" style="fill:${flowColor}">${supplyVal} °C</text>
-          <text x="236" y="145" class="lbl">Setpoint</text>
-          <text x="344" y="145" text-anchor="end" class="lbl">${supplySetVal} °C</text>
+          <text x="233" y="118" class="lbl">Aanvoer</text>
+          <text x="347" y="118" text-anchor="end" class="val-sm" style="fill:${flowColor}">${supplyVal} °C</text>
+          <text x="233" y="134" class="lbl">Setpoint</text>
+          <text x="347" y="134" text-anchor="end" class="lbl">${supplySetVal} °C</text>
 
-          <text x="236" y="168" class="lbl">Retour</text>
-          <text x="344" y="168" text-anchor="end" class="val-sm" style="fill:${returnColor}">${returnVal} °C</text>
+          <text x="233" y="156" class="lbl">Retour</text>
+          <text x="347" y="156" text-anchor="end" class="val-sm" style="fill:${returnColor}">${returnVal} °C</text>
 
-          <text x="236" y="188" class="lbl">ΔT</text>
-          <text x="344" y="188" text-anchor="end" class="val-sm">${deltaT} °C</text>
+          <text x="233" y="176" class="lbl">ΔT (doel ${targetDt})</text>
+          <text x="347" y="176" text-anchor="end" class="val-sm">${deltaT} °C</text>
 
-          <line x1="236" y1="198" x2="344" y2="198" stroke="rgba(127,127,127,0.22)"/>
+          <line x1="233" y1="188" x2="347" y2="188" stroke="rgba(127,127,127,0.22)"/>
 
-          <text x="236" y="215" class="lbl">Flow</text>
-          <text x="344" y="215" text-anchor="end" class="val-sm">${flowStr} l/m</text>
+          <text x="233" y="206" class="lbl">Flow</text>
+          <text x="347" y="206" text-anchor="end" class="val-sm">${flowStr} l/m</text>
 
-          <text x="236" y="232" class="lbl">Pomp / Druk</text>
-          <text x="344" y="232" text-anchor="end" class="val-sm">${pumpPct}% · ${pressureStr} b</text>
+          <text x="233" y="224" class="lbl">Pomp</text>
+          <text x="347" y="224" text-anchor="end" class="val-sm">${pumpPct}%</text>
 
-          <text x="236" y="249" class="lbl">BUH</text>
-          <text x="344" y="249" text-anchor="end" class="val-sm">${Math.round(buhW)} W</text>
+          <text x="233" y="242" class="lbl">Waterdruk</text>
+          <text x="347" y="242" text-anchor="end" class="val-sm">${pressureStr} bar</text>
 
-          <!-- HOUSE / FLOOR HEATING (top right) -->
+          <text x="233" y="260" class="lbl">BUH</text>
+          <text x="347" y="260" text-anchor="end" class="val-sm">${Math.round(buhW)} W</text>
+
+          <!-- HOUSE / FLOOR HEATING -->
           <path d="M 455 58 L 540 16 L 625 58" fill="none" stroke="rgba(127,127,127,0.45)" stroke-width="2" stroke-linecap="round"/>
           <rect x="455" y="58" width="170" height="96" class="box"/>
           <text x="540" y="76" text-anchor="middle" class="lbl">WONING / VLOERVERW.</text>
           <text x="540" y="96" text-anchor="middle" class="val">${roomVal} °C</text>
           <text x="540" y="112" text-anchor="middle" class="lbl">Doel: ${roomSetVal} °C</text>
-          <!-- Floor heating coil -->
           <path d="M 476 126 H 604 V 135 H 484 V 143 H 598" fill="none" stroke="${houseActive ? flowColor : "rgba(127,127,127,0.35)"}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-          <!-- DHW TANK (bottom right) -->
+          <!-- DHW TANK -->
           <rect x="465" y="176" width="150" height="118" rx="22" fill="url(#tankGrad)" stroke="rgba(127,127,127,0.38)" stroke-width="1.4"/>
           <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9">TAPWATER (DHW)</text>
           <text x="540" y="226" text-anchor="middle" class="val" style="fill:#fff; font-size:18px">${tankVal} °C</text>
           <text x="540" y="246" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85">Doel: ${tankSetVal} °C</text>
           <text x="540" y="272" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85">${dhwActive ? "● Aan het opwarmen" : "Stand-by"}</text>
         </svg>
+
+        ${
+          statusChips.length
+            ? `<div class="chips">${statusChips
+                .map(
+                  (c) =>
+                    `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${
+                      c.on ? "AAN" : "UIT"
+                    }</span>`
+                )
+                .join("")}</div>`
+            : ""
+        }
       </ha-card>
     `;
   }
@@ -392,6 +454,7 @@ class CopMonitorFlowCardEditor extends HTMLElement {
       { name: "supply_temp_entity", label: "Aanvoertemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
       { name: "supply_setpoint_entity", label: "Aanvoer setpoint (°C)", selector: { entity: { domain: "sensor" } } },
       { name: "return_temp_entity", label: "Retourtemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "target_delta_t_entity", label: "Doel-ΔT verwarmen (°C)", selector: { entity: { domain: "sensor" } } },
       { name: "flow_entity", label: "Waterflow (l/min)", selector: { entity: { domain: "sensor" } } },
       { name: "pump_level_entity", label: "Pompstand (%)", selector: { entity: { domain: "sensor" } } },
       { name: "pressure_entity", label: "Waterdruk (bar)", selector: { entity: { domain: "sensor" } } },
@@ -402,8 +465,18 @@ class CopMonitorFlowCardEditor extends HTMLElement {
       { name: "mode_entity", label: "Bedrijfsmodus sensor", selector: { entity: { domain: "sensor" } } },
       { name: "defrost_entity", label: "Defrost sensor", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
       { name: "compressor_freq_entity", label: "Compressor frequentie (rps)", selector: { entity: { domain: "sensor" } } },
+      { name: "compressor_current_entity", label: "Compressor stroom (A)", selector: { entity: { domain: "sensor" } } },
       { name: "discharge_temp_entity", label: "Dampleiding / perstemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
       { name: "suction_temp_entity", label: "Zuigleidingtemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "heat_exchanger_temp_entity", label: "Verdamper / warmtewisselaar (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "liquid_temp_entity", label: "Vloeistofleidingtemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "thermostat_entity", label: "Thermostaat status", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "flow_switch_entity", label: "Water flow switch", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "water_pump_op_entity", label: "Waterpomp status", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "circ_pump_entity", label: "Circulatiepomp status", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "reheat_entity", label: "Reheat status", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "freeze_entity", label: "Vriesbeveiliging status", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "silent_entity", label: "Stille modus status", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
     ];
   }
 }
