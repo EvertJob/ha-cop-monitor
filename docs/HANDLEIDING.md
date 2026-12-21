@@ -1,158 +1,208 @@
-# Technische Handleiding — COP Monitor (`v2.2.2`)
+# Technische Handleiding — COP Monitor (`v3.0.0`)
 
-> [!NOTE]
-> Deze handleiding beschrijft de volledige werking, architectuur, dashboardkaarten, officiële berekeningen en aandachtspunten van **COP Monitor** ([EvertJob/ha-cop-monitor](https://github.com/EvertJob/ha-cop-monitor)).
+## Inhoudsopgave
+
+1. [Inleiding & Overzicht](#1-inleiding--overzicht)
+2. [Architectuur & Bestandsstructuur](#2-architectuur--bestandsstructuur)
+3. [Configuratie & Auto-detectie (`config_flow.py`)](#3-configuratie--auto-detectie-config_flowpy)
+4. [Entiteiten, Opslag (`Store`), WebSocket & Services](#4-entiteiten-opslag-store-websocket--services)
+5. [De 4 Lovelace-kaarten (`frontend/`)](#5-de-4-lovelace-kaarten-frontend)
+   - [5.1 Status Banner (`custom:cop-monitor-banner-card`)](#51-status-banner-customcop-monitor-banner-card)
+   - [5.2 COP Monitor KPI-kaart (`custom:cop-monitor-card`)](#52-cop-monitor-kpi-kaart-customcop-monitor-card)
+   - [5.3 Stooklijn & Seizoen (`custom:cop-monitor-curve-card`)](#53-stooklijn--seizoen-customcop-monitor-curve-card)
+   - [5.4 Live Warmtepompschema (`custom:cop-monitor-flow-card`)](#54-live-warmtepompschema-customcop-monitor-flow-card)
+6. [Officiële berekeningen & normen](#6-officiële-berekeningen--normen)
+   - [6.1 Eenheidsnormalisatie](#61-eenheidsnormalisatie)
+   - [6.2 Thermisch vermogen & watercompensatie](#62-thermisch-vermogen--watercompensatie)
+   - [6.3 Begrensde trapezium-energie-integratie](#63-begrensde-trapezium-energie-integratie)
+   - [6.4 Energy Integral (graadminuten)](#64-energy-integral-graadminuten)
+   - [6.5 SEPEMO H2 / H3 / H4 & SCOP / SEER](#65-sepemo-h2--h3--h4--scop--seer)
+   - [6.6 Carnot-COP & Exergetisch rendement](#66-carnot-cop--exergetisch-rendement)
+   - [6.7 Warmtevraag-regressie & Bivalentiepunt](#67-warmtevraag-regressie--bivalentiepunt)
+   - [6.8 Kosten & besparing t.o.v. aardgas](#68-kosten--besparing-tov-aardgas)
+7. [Fabrieksspecificaties-database (`specs.py`)](#7-fabrieksspecificaties-database-specspy)
+8. [Aandachtspunten, beperkingen & tips](#8-aandachtspunten-beperkingen--tips)
 
 ---
 
-## 1. Architectuur van de integratie (`custom_components/cop_monitor/`)
+## 1. Inleiding & Overzicht
 
-**COP Monitor** is een volledig *event-driven* Home Assistant custom integration (`domain: cop_monitor`, `iot_class: calculated`, minimale HA-versie `2024.11.0`).
+**COP Monitor** (`domain: cop_monitor`, `iot_class: calculated`, minimale Home Assistant-versie `2024.11.0`) is een volledig *event-driven* integratie voor het nauwkeurig meten, analyseren en visualiseren van warmtepompprestaties in Home Assistant.
 
-### Bestandsstructuur
+![Dashboard Overzicht](../assets/dashboard-overview.png)
+
+---
+
+## 2. Architectuur & Bestandsstructuur
+
 | Bestand | Functie |
 |---|---|
-| `manifest.json` | Metadata, domein `cop_monitor`, versie `2.2.2`, `after_dependencies: ["frontend", "http"]`. |
-| `const.py` | Alle configuratiesleutels, standaardwaarden en service-constanten. |
-| `calculator.py` | Pure, HA-onafhankelijke rekenmodule (`CopCalculator`) voor normalisatie, $\rho(T)\cdot c_p(T)$, trapezium-integratie, SEPEMO H2/H3/H4, Carnot/exergie, defrost en pendeldetectie. |
-| `__init__.py` | `CopMonitorCoordinator`, event-listeners (`async_track_state_change_event`), middernacht-timer (`async_track_time_change`), service `cop_monitor.simulate_sample` en automatische JS-registratie voor de kaarten. |
-| `config_flow.py` | Config Flow + Options Flow met automatische entiteitsdetectie (`_suggest_entities`). |
-| `sensor.py` | Alle 15 sensor-entiteiten en `RestoreEntity`-herstel over herstarts en middernacht. |
+| `manifest.json` | Domein `cop_monitor`, versie `3.0.0`, `after_dependencies: ["frontend", "http"]`. |
+| `const.py` | Configuratiesleutels, standaardwaarden en service-constanten. |
+| `specs.py` | Fabrieksreferentiecurves (EN 14511 / EN 14825 W35) voor Daikin Altherma 3 & generieke richtlijn. |
+| `calculator.py` | Pure rekenmodule (`CopCalculator`) voor normalisatie, $\rho(T)\cdot c_p(T)$, trapezium-integratie, Energy Integral, SEPEMO H2/H3/H4, Carnot/exergie, defrost, pendeldetectie, regressie en seizoensopbouw. |
+| `__init__.py` | `CopMonitorCoordinator`, event-listeners, middernacht-timer (`00:00` lokale tijd), `Store`-opslag, WebSocket-API (`cop_monitor/get_curve_data`), service `cop_monitor.simulate_sample` en JS-registratie. |
+| `config_flow.py` | Config Flow + Options Flow met automatische sensor-suggesties (`_suggest_entities`). |
+| `sensor.py` | Alle 18 sensor-entiteiten + `RestoreEntity`-herstel over herstarts en middernacht. |
 | `button.py` | 2 reset-knoppen (*Reset dagtellers* en *Reset alle SCOP-tellers*). |
 | `services.yaml` | UI-definitie van `cop_monitor.simulate_sample`. |
-| `strings.json` & `translations/nl.json` | Nederlandse labels en foutmeldingen voor de UI. |
-| `brand/icon.png` | 256×256 merkicoon voor HACS-validatie. |
-| `frontend/cop-monitor-card.js` | Lovelace-kaart `custom:cop-monitor-card` + visuele editor. |
-| `frontend/cop-monitor-flow-card.js` | Live SVG-installatieschema `custom:cop-monitor-flow-card` + visuele editor. |
+| `strings.json` & `translations/nl.json` | Nederlandse labels en foutmeldingen. |
+| `brand/icon.png` | 256×256 merkicoon voor HACS. |
+| `frontend/cop-monitor-*.js` | 4 zelfstandige Lovelace-kaarten met eigen `<ha-form>` visuele editors. |
 
 ---
 
-## 2. Configuratie & Auto-detectie (`config_flow.py`)
+## 3. Configuratie & Auto-detectie (`config_flow.py`)
 
-Bij het toevoegen via **Instellingen → Apparaten & diensten → Integratie toevoegen → COP Monitor** scant `_suggest_entities()` alle bestaande `sensor`-entiteiten op `device_class`, `unit_of_measurement` en NL/EN-trefwoorden.
+Via **Instellingen → Apparaten & diensten → Integratie toevoegen → COP Monitor** (of later via **Configureren**) zijn alle velden instelbaar:
 
-### Configuratievelden
 | Sleutel | Verplicht | Standaard | Beschrijving |
 |---|---|---|---|
 | `name` | Ja | `Warmtepomp` | Apparaatnaam in Home Assistant |
 | `power_entity` | Ja | Auto | Elektrisch vermogen compressor/unit (**SEPEMO H2**, `W` of `kW`) |
-| `buh_power_entity` | Nee | Auto | Elektrisch vermogen back-up heater / BUH (**SEPEMO H3**, `W` of `kW`) |
-| `aux_pump_power_entity` | Nee | — | Externe afgifte-/buffervatpomp (**SEPEMO H4**, `W` of `kW`) |
+| `buh_power_entity` | Nee | Auto | Elektrisch vermogen back-up heater / BUH (**SEPEMO H3**) |
+| `aux_pump_power_entity` | Nee | — | Externe afgifte-/buffervatpomp (**SEPEMO H4**) |
 | `thermal_power_entity` | Nee* | Auto | Direct thermisch vermogen (`W` of `kW`) |
 | `flow_entity` | Nee* | Auto | Waterdebiet (`L/min` of `m³/h`) |
 | `supply_temp_entity` | Nee* | Auto | Aanvoertemperatuur (`°C`) |
+| `supply_setpoint_entity` | Nee | Auto | Gewenste aanvoertemperatuur voor Energy Integral (`°C`) |
 | `return_temp_entity` | Nee* | Auto | Retourtemperatuur (`°C`) |
+| `room_temp_entity` | Nee | Auto | Binnentemperatuur (`°C`) |
+| `room_setpoint_entity` | Nee | Auto | Kamer setpoint (`°C`) |
 | `mode_entity` | Nee | Auto | Bedrijfsmodus (`Heating`, `DHW`, `Cooling`, `Off`) |
 | `defrost_entity` | Nee | Auto | Defrost-sensor (`sensor` of `binary_sensor`) |
+| `silent_mode_entity` | Nee | Auto | Stille modus / fluisterstand (`sensor` of `binary_sensor`) |
 | `outside_temp_entity` | Nee | Auto | Buitentemperatuur (`°C`) |
-| `price_entity` | Nee | Auto | Actuele stroomprijs (`€/kWh`) |
-| `min_power_w` | Nee | `100` W | Onder deze drempel wordt `Live COP` uitgefilterd en stroom als standby geteld |
+| `price_entity` | Nee | Auto | Stroomprijs (`€/kWh`) |
+| `reference_model` | Nee | `daikin_altherma_3_8` | Fabrieksreferentiecurve uit `specs.py` |
+| `min_power_w` | Nee | `100` W | Drempelvermogen voor actief bedrijf / standby-scheiding |
 | `max_cop` | Nee | `10.0` | Bovengrens om meetpieken uit `Live COP` te filteren |
 | `water_temp_compensation` | Nee | `true` | Automatische $\rho(T)\cdot c_p(T)$-correctie voor puur water |
-| `fluid_heat_capacity` | Nee | `1.163` | Handmatige factor in `Wh/(L·K)` (bijv. voor glycol als compensatie uit staat) |
-| `max_dt_seconds` | Nee | `600` s | Maximale tijdstap tussen 2 metingen voor kWh-integratie |
-| `gas_price_per_m3` | Nee | `1.30` €/m³ | Referentie-gasprijs voor de dagelijkse besparing |
+| `fluid_heat_capacity` | Nee | `1.163` | Handmatige factor in `Wh/(L·K)` (voor bijv. glycol) |
+| `max_dt_seconds` | Nee | `600` s | Maximale tijdstap tussen 2 metingen |
+| `gas_price_per_m3` | Nee | `1.30` €/m³ | Referentie-gasprijs voor besparingsberekening |
 
-*\*Vereiste: óf `thermal_power_entity`, óf alle drie de velden `flow_entity` + `supply_temp_entity` + `return_temp_entity` moeten zijn ingevuld.*
-
----
-
-## 3. Entiteiten, Persistentie & Services
-
-### Aangemaakte sensoren per warmtepomp
-1. **`Live COP`** (`{entry_id}_live_cop`, `measurement`): actuele COP met o.a. `thermal_power_w`, `electric_power_w`, `h2_power_w`, `buh_power_w`, `aux_pump_power_w`, `delta_t_c`, `mode`, `outside_temp_c`, `fluid_heat_capacity`, `carnot_cop`, `exergy_efficiency_pct` en `last_run_simulated`.
-2. **`Dag-COP`** (`{entry_id}_daily_cop`, `RestoreEntity`): totale SCOP vandaag (inclusief alle dagtotalen als attributen).
-3. **`Dag-COP H2 (zonder BUH)`** (`{entry_id}_daily_cop_h2`, `RestoreEntity`): SCOP vandaag op systeemgrens H2.
-4. **`Dag-COP Verwarming`** (`{entry_id}_daily_heating_cop`, `RestoreEntity`): SCOP vandaag voor ruimteverwarming.
-5. **`Dag-COP Tapwater`** (`{entry_id}_daily_dhw_cop`, `RestoreEntity`): SCOP vandaag voor sanitair warm tapwater (DHW).
-6. **`Maand-COP`** (`{entry_id}_monthly_cop`, `RestoreEntity`): SCOP van de lopende kalendermaand.
-7. **`Totaal SCOP`** (`{entry_id}_total_scop`, `RestoreEntity`): cumulatieve SCOP sinds start/reset.
-8. **`Dagelijks elektrisch verbruik`** (`{entry_id}_daily_elec_kwh`, `energy`, `total_increasing`, `kWh`).
-9. **`Dagelijkse warmteopbrengst`** (`{entry_id}_daily_thermal_kwh`, `energy`, `total_increasing`, `kWh`).
-10. **`BUH-verbruik vandaag`** (`{entry_id}_daily_buh_elec_kwh`, `energy`, `total_increasing`, `kWh`).
-11. **`Defrost-verbruik vandaag`** (`{entry_id}_daily_defrost_elec_kwh`, `energy`, `total_increasing`, `kWh`, met attribuut `defrost_cycles`).
-12. **`Exergetisch rendement`** (`{entry_id}_exergy_efficiency`, `%`, met attribuut `carnot_cop`).
-13. **`Compressorstarts vandaag`** (`{entry_id}_daily_compressor_starts`, `total_increasing`, met attribuut `avg_run_minutes`).
-14. **`Kosten per kWh warmte`** (`{entry_id}_cost_per_kwh_heat`, `€/kWh`, alleen indien `price_entity` is gekozen).
-15. **`Besparing t.o.v. aardgas vandaag`** (`{entry_id}_daily_gas_saving_eur`, `€`, `monetary`, alleen indien `price_entity` is gekozen).
-
-### Knoppen (`button.py`)
-- **`Reset dagtellers`:** zet alle dagtellers (`daily_*`, `defrost_cycles`, `compressor_starts`, `last_run_simulated`) terug op `0`.
-- **`Reset alle SCOP-tellers`:** zet dag-, maand- en totaal-SCOP-tellers terug op `0`.
-
-### Testservice: `cop_monitor.simulate_sample`
-Voert een *dry-run* uit door `CopCalculator.process_sample(..., override_dt_seconds=duration_seconds, simulated=True)` aan te roepen, zonder echte entiteiten te wijzigen. Zet `last_run_simulated: true` op `Live COP` tot de eerstvolgende echte meting of reset.
+*\*Vereiste: óf `thermal_power_entity`, óf alle drie de velden `flow_entity` + `supply_temp_entity` + `return_temp_entity` moeten ingevuld zijn.*
 
 ---
 
-## 4. De Dashboardkaarten (`frontend/`)
+## 4. Entiteiten, Opslag (`Store`), WebSocket & Services
 
-Beide kaarten worden automatisch geregistreerd via `StaticPathConfig` en `add_extra_js_url(hass, f"{url}?v=2.2.2")`. De `?v=`-parameter voorkomt verouderde browser- of Cloudflare-caches.
+### 4.1 Sensoren (`sensor.py`)
+1. `Live COP` (`{entry_id}_live_cop`) — actuele COP + alle diagnostische attributen (`thermal_power_w`, `electric_power_w`, `h2_power_w`, `buh_power_w`, `delta_t_c`, `mode`, `mode_class`, `status_since`, `carnot_cop`, `exergy_efficiency_pct`, `energy_integral_deg_min`, `last_run_simulated`).
+2. `Dag-COP` (`{entry_id}_daily_cop`) — SCOP vandaag.
+3. `Dag-COP H2 (zonder BUH)` (`{entry_id}_daily_cop_h2`).
+4. `Dag-COP Verwarming` (`{entry_id}_daily_heating_cop`).
+5. `Dag-COP Tapwater` (`{entry_id}_daily_dhw_cop`).
+6. `Maand-COP` (`{entry_id}_monthly_cop`).
+7. `Totaal SCOP` (`{entry_id}_total_scop`).
+8. `Stookseizoen SCOP` (`{entry_id}_season_scop`) — 1 okt t/m 30 apr (H2, H3, kWh, meeturen).
+9. `Dagelijks elektrisch verbruik` (`{entry_id}_daily_elec_kwh`, `energy`, `total_increasing`, `kWh`).
+10. `Dagelijkse warmteopbrengst` (`{entry_id}_daily_thermal_kwh`, `energy`, `total_increasing`, `kWh`).
+11. `BUH-verbruik vandaag` (`{entry_id}_daily_buh_elec_kwh`, `kWh`).
+12. `Defrost-verbruik vandaag` (`{entry_id}_daily_defrost_elec_kwh`, `kWh`, attr `defrost_cycles`).
+13. `Exergetisch rendement` (`{entry_id}_exergy_efficiency`, `%`, attr `carnot_cop`).
+14. `Energy Integral` (`{entry_id}_energy_integral`, `°min`).
+15. `Compressorstarts vandaag` (`{entry_id}_daily_compressor_starts`, attr `avg_run_minutes`).
+16. `Koelrendement SEER` (`{entry_id}_total_seer`).
+17. `Kosten per kWh warmte` (`{entry_id}_cost_per_kwh_heat`, `€/kWh` — bij `price_entity`).
+18. `Besparing t.o.v. aardgas vandaag` (`{entry_id}_daily_gas_saving_eur`, `€` — bij `price_entity`).
 
-### Kaart 1: `custom:cop-monitor-card`
-Compacte KPI-kaart voor rendement, vermogensverhouding, kosten en besparing.
-- **Kleurcodering Live COP:** groen ($\ge 4{,}0$), geel ($3{,}0\text{–}3{,}99$), oranje ($< 3{,}0$).
-- **Visuele editor:** `title` en `prefix`.
+### 4.2 Knoppen (`button.py`)
+- **`Reset dagtellers`** — reset alle dagtotalen naar `0`.
+- **`Reset alle SCOP-tellers`** — reset dag-, maand- en totaal-SCOP naar `0`.
 
-### Kaart 2: `custom:cop-monitor-flow-card`
-Interactief SVG-installatieschema met live stroming, draaiende ventilator (wanneer actief), 3-wegklep tussen **Woning / Vloerverwarming** en **Tapwater (DHW)**, koelcircuit-temperaturen en statuschips onderaan.
-- **Auto-detectie:** zoekt automatisch naar standaard ESPAltherma- en Daikin Onecta-entiteiten als opties leeg blijven.
-- **Visuele editor:** alle 32 opties zijn via `<ha-form>` met zoekbare entiteit-kiezers instelbaar.
+### 4.3 `Store` & WebSocket API
+- `Store(hass, 1, f"cop_monitor_{entry.entry_id}")` slaat elke 5 minuten en bij afsluiten de `1 °C`-buitentemperatuurbins, max. 450 recente scatterpunten en stookseizoentotalen op in `.storage/` (zonder de recorder-database te belasten).
+- `cop_monitor/get_curve_data` levert deze data + regressie + referentiecurve direct aan de grafiekkaart.
+
+### 4.4 Dry-run testservice (`cop_monitor.simulate_sample`)
+Test Live COP, Dag-COP, SCOP en kWh-tellers zonder echte entiteiten te wijzigen (`last_run_simulated: true`).
 
 ---
 
-## 5. Officiële berekeningen & normen
+## 5. De 4 Lovelace-kaarten (`frontend/`)
 
-### 5.1 Eenheidsnormalisatie
-- Vermogen in `kW` wordt genormaliseerd naar Watt: $P_{\text{W}} = P_{\text{kW}} \times 1000$.
-- Volumestroom in $\text{m}^3/\text{h}$ wordt genormaliseerd naar $\text{L/min}$: $\dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}$.
+Alle 4 de kaarten worden automatisch geregistreerd via `add_extra_js_url(hass, f"{url}?v=3.0.0")` en hebben een eigen visuele UI-editor.
 
-### 5.2 Thermisch vermogen ($Q_{\text{th}}$) en watercompensatie
-Wanneer geen directe warmtemeter is gekoppeld, wordt het thermisch vermogen berekend uit:
+### 5.1 Status Banner (`custom:cop-monitor-banner-card`)
+![Status Banner](../assets/cop-monitor-banner-card-preview.png)
+- **YAML:** `type: custom:cop-monitor-banner-card`, `prefix: warmtepomp`
+- **Toont:** Bedrijfsstatus, tijd sinds laatste wissel, Energy Integral (`°min`), Opname (`W` & `kWh`), Afgifte (`W` & `kWh`), COP Actueel, COP Vandaag (met doel- & buitentemp) en SCOP.
+
+### 5.2 COP Monitor KPI-kaart (`custom:cop-monitor-card`)
+![COP Monitor KPI Card](../assets/cop-monitor-card-preview.png)
+- **YAML:** `type: custom:cop-monitor-card`, `title: Warmtepomp COP Monitor`, `prefix: warmtepomp`
+- **Toont:** Kleurgecodeerde Live COP, Warmte vs. Stroom balk, ΔT, Buitentemp, Exergie/Carnot, Dag-COP (H2/Verwarming/Tapwater), Maand/SCOP, kWh vandaag, Kosten/Besparing en Starts/Defrost.
+
+### 5.3 Stooklijn & Seizoen (`custom:cop-monitor-curve-card`)
+![Stooklijn & Seizoen](../assets/cop-monitor-curve-card-preview.png)
+- **YAML:** `type: custom:cop-monitor-curve-card`, `title: Warmtevraag versus buitentemperatuur`, `prefix: warmtepomp`
+- **Toont:** Scatterpunten + trendlijnen voor **COP**, **Warmtevraag (kW)**, **Elektrisch (kW)**, **Binnentemp (°C)** en **Fabrieksreferentie (W35)**, de **Stille modus**-balk (`-8°` t/m `+18°`), het berekende **Warmteverlies bij -10 °C**, het **Bivalentiepunt** en de **Stookseizoen-samenvatting** (H2, H3, meeturen, kWh-totalen).
+
+### 5.4 Live Warmtepompschema (`custom:cop-monitor-flow-card`)
+![Live Warmtepompschema](../assets/cop-monitor-flow-card-preview.png)
+- **YAML:** `type: custom:cop-monitor-flow-card`, `title: Warmtepomp Live Schema`, `prefix: warmtepomp`
+- **Toont:** Buitenunit (temp, draaiende ventilator, `W`, `rps`, `A`, pers/zuig, verdamper, vloeistof), Hydrobox (`W`, aanvoer/setpoint, retour, `ΔT`, flow, pomp `%`, druk, BUH), 3-wegklep + geanimeerde leidingen richting Woning/Vloerverwarming of Tapwater (DHW), en de statuschips onderaan.
+- Alle 32 sensoren worden automatisch gedetecteerd of kunnen in de visuele editor handmatig worden gekozen.
+
+---
+
+## 6. Officiële berekeningen & normen
+
+### 6.1 Eenheidsnormalisatie
+- `kW` → `W`: $\times 1000$
+- `m³/h` → `L/min`: $\times 1000 / 60$
+
+### 6.2 Thermisch vermogen & watercompensatie
 $$Q_{\text{W}} = \dot{V}_{\text{L/min}} \times 60 \times C_{\text{eff}} \times (T_{\text{aanvoer}} - T_{\text{retour}})$$
-
-Bij ingeschakelde `water_temp_compensation` wordt $C_{\text{eff}}$ in $\text{Wh/(L}\cdot\text{K)}$ berekend op de gemiddelde watertemperatuur $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$:
-$$\rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2$$
-$$c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2$$
+Met `water_temp_compensation = true` op $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$:
+$$\rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2, \qquad c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2$$
 $$C_{\text{eff}} = \frac{\rho(T_{\text{gem}}) \cdot c_p(T_{\text{gem}})}{3{,}6}$$
-*(Bij 35 °C geeft dit ca. `1,154 Wh/(L·K)` i.p.v. het vaste getal `1,163`, waarmee de systematische fout van +0,8% à +1,5% wordt gecorrigeerd.)*
 
-### 5.3 Begrensde trapezium-energie-integratie
-Voor elke geldige tijdstap $0 < \Delta t \le \text{max\_dt\_seconds}$ (standaard `600 s`) op basis van lokale tijd (`dt_util.now()`):
+### 6.3 Begrensde trapezium-energie-integratie
+Voor $0 < \Delta t \le \text{max\_dt\_seconds}$ (`dt_util.now()`, lokale tijd):
 $$\Delta E_{\text{kWh}} = \frac{P_{\text{vorige}} + P_{\text{huidige}}}{2} \times \frac{\Delta t}{3.600.000}$$
-Is $\Delta t > \text{max\_dt\_seconds}$ (bijv. na herstart of uitval), dan wordt het gat overgeslagen zodat er geen spookverbruik wordt opgeteld.
 
-### 5.4 SEPEMO-systeemgrenzen & SCOP/SPF
-- **H2:** alleen `power_entity` (compressor + bronventilator).
-- **H3:** `power_entity + buh_power_entity` (inclusief elektrisch back-up element).
-- **H4:** `power_entity + buh_power_entity + aux_pump_power_entity` (inclusief externe afgiftepompen).
-- **SCOP / SPF** wordt altijd berekend als gewogen energiequotiënt:
-  $$\text{SCOP} = \frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}$$
+### 6.4 Energy Integral (graadminuten)
+Tijdens actief verwarmen:
+$$\text{EI}_{\text{nieuw}} = \text{clamp}\left(\text{EI}_{\text{oud}} + (T_{\text{aanvoer}} - T_{\text{aanvoer\_doel}}) \cdot \frac{\Delta t}{60},\ -300,\ +300\right)$$
 
-### 5.5 Carnot-COP & Exergetisch rendement ($\eta_{\text{ex}}$)
-Wanneer $T_{\text{aanvoer}} > T_{\text{buiten}}$ en `Live COP` geldig is:
+### 6.5 SEPEMO H2 / H3 / H4 & SCOP / SEER
+- **H2:** compressor/unit (`power_entity`)
+- **H3:** H2 + BUH (`buh_power_entity`)
+- **H4:** H3 + externe pompen (`aux_pump_power_entity`)
+- **SCOP / SPF:** $\frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}$ (nooit gemiddelde van losse COP's)
+- **SEER:** bij koelen ($T_{\text{aanvoer}} < T_{\text{retour}}$) apart geteld in `total_cooling_*`.
+
+### 6.6 Carnot-COP & Exergetisch rendement
 $$\text{COP}_{\text{Carnot}} = \frac{T_{\text{aanvoer}} + 273{,}15}{T_{\text{aanvoer}} - T_{\text{buiten}}}, \qquad \eta_{\text{ex}} = \frac{\text{Live COP}}{\text{COP}_{\text{Carnot}}} \times 100\%$$
-*(Praktijkrichtlijn voor goed ingeregelde installaties: ca. `45% – 55%`.)*
 
-### 5.6 Kosten & besparing t.o.v. aardgas
-- **Kosten per kWh warmte:** $\frac{\sum \text{dagkosten (€)}}{\sum E_{\text{th, dag (kWh)}}}$
-- **Gas-equivalent:** `GAS_USEFUL_KWH_PER_M3 = 8.8` kWh nuttige warmte per $\text{m}^3$ aardgas (uitgaande van ca. 9,77 kWh/m³ onderwaarde bij 90% HR-ketelrendement).
-- **Dagbesparing:** $\left(\frac{E_{\text{th, dag}}}{8{,}8} \times \text{gasprijs}\right) - \text{dagkosten (€)}$.
+### 6.7 Warmtevraag-regressie & Bivalentiepunt
+Uit de `1 °C`-temperatuurbins wordt via kleinste-kwadratenregressie de lineaire warmtevraag $Q_{\text{vraag}}(T_{\text{buiten}}) = a \cdot T_{\text{buiten}} + b$ berekend:
+- **Warmteverlies bij `-10 °C`:** $Q_{\text{vraag}}(-10)$ in `kW`.
+- **Bivalentiepunt:** de laagste buitentemperatuur waarvoor $Q_{\text{vraag}}(T) \le Q_{\text{max, ref}}(T)$.
+
+### 6.8 Kosten & besparing t.o.v. aardgas
+$$\text{Besparing (€)} = \left(\frac{E_{\text{th, dag}}}{8{,}8} \times \text{gasprijs}\right) - \text{dagkosten (€)}$$
 
 ---
 
-## 6. Wat je verder nog mist / aandachtspunten & toekomstige uitbreidingen
+## 7. Fabrieksspecificaties-database (`specs.py`)
 
-> [!IMPORTANT]
-> Onderstaande punten zijn bewust nog niet ingebouwd of vormen fysieke/externe beperkingen om rekening mee te houden.
+Bevat EN 14511/14825 W35-referentiepunten (`-10, -7, 2, 7, 12, 15 °C`) met nominale COP en max. thermisch vermogen (`kW`) voor:
+- `daikin_altherma_3_4` (4 kW · W35)
+- `daikin_altherma_3_6` (6 kW · W35)
+- `daikin_altherma_3_8` (8 kW · W35)
+- `daikin_altherma_3_11` (11–14 kW HT · W35)
+- `daikin_altherma_3_16` (16 kW HT · W35)
+- `generic_w35` (algemene richtlijn)
+- `none` (uit)
 
-1. **Koelmodus (SEER / koelenergie apart):**
-   - In de zomer bij actieve koeling geldt $T_{\text{aanvoer}} < T_{\text{retour}}$ ($\Delta T < 0$). `CopCalculator` klemt `valid_thermal_w = max(0.0, raw_thermal_w)`, waardoor koelvermogen nu op `0 W` uitkomt en de koel-SCOP (SEER) nog niet apart wordt bijgehouden.
-2. **Meetnauwkeurigheid warmtemeting (EN 1434 / MID klasse 2):**
-   - Je *elektrische* meters (`sensor.warmtepomp_power`, `sensor.kwh_meter_power_2`) zijn externe meters, maar je *warmteopbrengst* komt nu uit ESPAltherma (interne Daikin-sensoren). Voor officiële ±2%-normnauwkeurigheid is een externe ultrasone warmtemeter (EN 1434 MID klasse 2 met gepaarde Pt500-sensoren en geïsoleerd meterlichaam) nodig; als je die ooit plaatst, koppel je die 1-op-1 op `thermal_power_entity`.
-3. **Cache-busting bij toekomstige JS-updates:**
-   - In `__init__.py` staat nu `?v=2.2.2` hardcoded. Bij een toekomstige release waarin de `.js`-bestanden veranderen moet dit versienummer meeverhoogd worden (of dynamisch uit `manifest.json` gelezen worden).
-4. **HACS Default Store (`hacs/default`):**
-   - De repo `EvertJob/ha-cop-monitor` is 100% groen op `hassfest` en `hacs/action`, maar staat pas voor *iedereen* in HACS zodra je Pull Request op `hacs/default` is gemerged (voor jouzelf is hij al actief via Spook 👻).
-5. **Home Assistant Energie-dashboard:**
-   - `Dagelijks elektrisch verbruik` (`total_increasing`, `kWh`) kun je rechtstreeks als individueel apparaat toevoegen in het Home Assistant Energie-dashboard; pas wel op voor dubbeltelling als `sensor.warmtepomp_energy_import` al in je Energie-dashboard staat.
+---
+
+## 8. Aandachtspunten, beperkingen & tips
+
+1. **Meetnauwkeurigheid:** Elektriciteit wordt extern gemeten (`kWh`-meters), warmte via ESPAltherma (interne Daikin-sensoren). Voor officiële ±2%-normnauwkeurigheid is een EN 1434 / MID klasse 2 ultrasone warmtemeter met Pt500-sensoren nodig.
+2. **Stooklijn-opbouw:** De `Warmtevraag versus buitentemperatuur`-grafiek vult zich automatisch zodra de warmtepomp actief verwarmt (`>= min_power_w` en elke 3 min bij veranderende omstandigheden).
+3. **Energie-dashboard:** Gebruik `Dagelijks elektrisch verbruik` (`kWh`) alleen als los apparaat als je `sensor.warmtepomp_energy_import` nog niet in je Energie-dashboard hebt staan (anders dubbeltelling).
