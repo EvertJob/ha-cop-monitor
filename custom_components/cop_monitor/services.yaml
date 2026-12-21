@@ -97,3 +97,57 @@ simulate_sample:
       example: heating
       selector:
         text:
+
+backfill_history:
+  name: Historie uit het verleden inladen (backfill)
+  description: >-
+    Leest beschikbare uur-statistieken uit de Home Assistant recorder (vermogen,
+    heat yield of flow x delta-T, binnen- en buitentemperatuur), vult daarmee de
+    stooklijn-bins, SCOP en warmteverliescoëfficiënt, en schrijft optioneel
+    lange-termijnstatistieken met terugwerkende kracht weg.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optioneel ID van de warmtepomp-configuratie.
+      required: false
+      selector:
+        text:
+    device_id:
+      name: Warmtepomp-apparaat
+      description: Kies het COP Monitor-apparaat.
+      required: false
+      selector:
+        device:
+          integration: cop_monitor
+    days:
+      name: Aantal dagen terug
+      description: Hoeveel dagen historie maximaal ingeladen moeten worden.
+      required: false
+      default: 730
+      selector:
+        number:
+          min: 1
+          max: 3650
+          step: 1
+          unit_of_measurement: dagen
+    import_statistics:
+      name: Statistieken wegschrijven naar recorder
+      description: Schrijf historische uurstatistieken weg naar de COP- en kWh-sensoren.
+      required: false
+      default: true
+      selector:
+        boolean:
+    fallback_power_entity:
+      name: Fallback vermogenssensor
+      description: Optionele alternatieve vermogenssensor voor oude uren waarin de hoofd-sensor geen data had.
+      required: false
+      selector:
+        entity:
+          domain: sensor
+    room_temp_entity:
+      name: Kamertemperatuursensor (optioneel)
+      description: Optionele binnentemperatuur voor het berekenen van de warmteverliescoëfficiënt (W/K).
+      required: false
+      selector:
+        entity:
+          domain: sensor

@@ -19,6 +19,20 @@ class CopMonitorCurveCard extends HTMLElement {
       prefix: "warmtepomp",
       ...config,
     };
+    this._visible = {
+      cop: true,
+      thermal: true,
+      electric: true,
+      room: true,
+      ref: true,
+      scatter: true,
+    };
+    this._zoomActive = false;
+    this._hoverIdx = null;
+    this._period = "season";
+    this._customStart = "";
+    this._customEnd = "";
+    this._periodData = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
   }
 
@@ -48,63 +62,354 @@ class CopMonitorCurveCard extends HTMLElement {
     } catch (_e) {
       this._data = null;
     }
+    await this._fetchPeriodStats(entryId, false);
     this._renderedOnce = true;
     this._render();
   }
 
-  _x(temp) {
-    const minT = -10, maxT = 20;
-    const clamped = Math.max(minT, Math.min(maxT, temp));
-    return 46 + ((clamped - minT) / (maxT - minT)) * 540;
+  async _fetchPeriodStats(entryId, renderAfter = true) {
+    if (!this._hass) return;
+    if (!entryId) {
+      const liveSt = this._hass.states?.[`sensor.${this._config.prefix}_live_cop`];
+      entryId = liveSt?.attributes?.entry_id;
+    }
+    try {
+      const msg = { type: "cop_monitor/get_period_stats", period: this._period };
+      if (entryId) msg.entry_id = entryId;
+      if (this._period === "custom" && this._customStart && this._customEnd) {
+        msg.start_date = this._customStart;
+        msg.end_date = this._customEnd;
+      }
+      this._periodData = await this._hass.callWS(msg);
+    } catch (_e) {
+      this._periodData = null;
+    }
+    if (renderAfter) this._render();
   }
 
-  _yLeft(val) {
-    const minY = 1.0, maxY = 8.5;
-    const clamped = Math.max(minY, Math.min(maxY, val));
-    return 230 - ((clamped - minY) / (maxY - minY)) * 205;
+  _niceStep(maxVal, ticks = 5) {
+    if (maxVal <= 0) return 1;
+    const rough = maxVal / ticks;
+    const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    const norm = rough / mag;
+    let nice = 1;
+    if (norm <= 1) nice = 1;
+    else if (norm <= 2) nice = 2;
+    else if (norm <= 2.5) nice = 2.5;
+    else if (norm <= 5) nice = 5;
+    else nice = 10;
+    return nice * mag;
   }
 
-  _yRight(temp) {
-    const minY = 18.0, maxY = 23.0;
-    const clamped = Math.max(minY, Math.min(maxY, temp));
-    return 230 - ((clamped - minY) / (maxY - minY)) * 205;
+  _calcRanges(bins, samples, refCurve) {
+    const v = this._visible;
+
+    // X-axis range
+    let minT = -10;
+    let maxT = 20;
+    if (this._zoomActive && bins.length >= 2) {
+      const temps = bins.map((b) => b.temp);
+      minT = Math.floor(Math.min(...temps)) - 1;
+      maxT = Math.ceil(Math.max(...temps)) + 1;
+      if (maxT - minT < 4) {
+        minT -= 2;
+        maxT += 2;
+      }
+    }
+
+    // Left Y-axis range (always starts at 0 so low kW values never clamp)
+    const leftVals = [];
+    if (v.cop) bins.forEach((b) => { if (b.cop != null) leftVals.push(b.cop); });
+    if (v.thermal) bins.forEach((b) => { if (b.thermal_kw != null) leftVals.push(b.thermal_kw); });
+    if (v.electric) bins.forEach((b) => { if (b.total_kw != null) leftVals.push(b.total_kw); });
+    if (v.ref) refCurve.forEach((r) => { if (r.cop != null) leftVals.push(r.cop); });
+    if (v.scatter) {
+      samples.forEach((s) => {
+        if (v.cop && s.c != null) leftVals.push(s.c);
+        if (v.thermal && s.th != null) leftVals.push(s.th);
+      });
+    }
+
+    const rawMaxLeft = leftVals.length ? Math.max(...leftVals) : 8.0;
+    const leftStep = this._niceStep(Math.max(1.5, rawMaxLeft * 1.08), 5);
+    const leftTicks = [];
+    const maxLeft = Math.max(leftStep * 5, Math.ceil((rawMaxLeft * 1.05) / leftStep) * leftStep);
+    for (let y = 0; y <= maxLeft + 1e-6; y += leftStep) {
+      leftTicks.push(Number(y.toFixed(2)));
+    }
+
+    // Right Y-axis range (room temperature)
+    const roomVals = bins.filter((b) => b.room_temp != null).map((b) => b.room_temp);
+    let minRight = 18;
+    let maxRight = 23;
+    if (roomVals.length) {
+      minRight = Math.floor(Math.min(...roomVals) - 0.5);
+      maxRight = Math.ceil(Math.max(...roomVals) + 0.5);
+      if (maxRight - minRight < 3) maxRight = minRight + 3;
+    }
+    const rightTicks = [];
+    const rStep = maxRight - minRight > 7 ? 2 : 1;
+    for (let y = minRight; y <= maxRight; y += rStep) {
+      rightTicks.push(y);
+    }
+
+    return {
+      minT,
+      maxT,
+      minLeft: 0,
+      maxLeft: leftTicks[leftTicks.length - 1],
+      leftTicks,
+      minRight,
+      maxRight: rightTicks[rightTicks.length - 1],
+      rightTicks,
+    };
+  }
+
+  _x(temp, r) {
+    const clamped = Math.max(r.minT, Math.min(r.maxT, temp));
+    return 46 + ((clamped - r.minT) / Math.max(1, r.maxT - r.minT)) * 540;
+  }
+
+  _yLeft(val, r) {
+    const clamped = Math.max(r.minLeft, Math.min(r.maxLeft, val));
+    return 230 - ((clamped - r.minLeft) / Math.max(0.1, r.maxLeft - r.minLeft)) * 205;
+  }
+
+  _yRight(temp, r) {
+    const clamped = Math.max(r.minRight, Math.min(r.maxRight, temp));
+    return 230 - ((clamped - r.minRight) / Math.max(1, r.maxRight - r.minRight)) * 205;
+  }
+
+  _interpolateRef(refCurve, temp) {
+    if (!refCurve.length) return null;
+    const pts = [...refCurve].sort((a, b) => a.temp - b.temp);
+    if (temp <= pts[0].temp) return pts[0].cop;
+    if (temp >= pts[pts.length - 1].temp) return pts[pts.length - 1].cop;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (pts[i].temp <= temp && temp <= pts[i + 1].temp) {
+        const ratio = (temp - pts[i].temp) / Math.max(0.1, pts[i + 1].temp - pts[i].temp);
+        return Number((pts[i].cop + ratio * (pts[i + 1].cop - pts[i].cop)).toFixed(2));
+      }
+    }
+    return null;
+  }
+
+  _updateHoverUI() {
+    const svg = this.shadowRoot?.querySelector("svg.chart");
+    const tip = this.shadowRoot?.querySelector(".tooltip");
+    const cross = this.shadowRoot?.querySelector(".crosshair");
+    const markers = this.shadowRoot?.querySelector(".hover-markers");
+    if (!svg || !tip || !cross || !markers || !this._ranges) return;
+
+    const bins = this._sortedBins || [];
+    if (this._hoverIdx == null || !bins[this._hoverIdx]) {
+      tip.style.display = "none";
+      cross.setAttribute("visibility", "hidden");
+      markers.innerHTML = "";
+      return;
+    }
+
+    const b = bins[this._hoverIdx];
+    const r = this._ranges;
+    const v = this._visible;
+    const cx = this._x(b.temp, r);
+
+    cross.setAttribute("x1", cx.toFixed(1));
+    cross.setAttribute("x2", cx.toFixed(1));
+    cross.setAttribute("visibility", "visible");
+
+    const dots = [];
+    if (v.cop && b.cop != null) {
+      dots.push(`<circle cx="${cx.toFixed(1)}" cy="${this._yLeft(b.cop, r).toFixed(1)}" r="4.5" fill="#3b82f6" stroke="#fff" stroke-width="1.5"/>`);
+    }
+    if (v.thermal && b.thermal_kw != null) {
+      dots.push(`<circle cx="${cx.toFixed(1)}" cy="${this._yLeft(b.thermal_kw, r).toFixed(1)}" r="4.5" fill="#e67e22" stroke="#fff" stroke-width="1.5"/>`);
+    }
+    if (v.electric && b.total_kw != null) {
+      dots.push(`<circle cx="${cx.toFixed(1)}" cy="${this._yLeft(b.total_kw, r).toFixed(1)}" r="4.5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5"/>`);
+    }
+    if (v.room && b.room_temp != null) {
+      dots.push(`<circle cx="${cx.toFixed(1)}" cy="${this._yRight(b.room_temp, r).toFixed(1)}" r="4.5" fill="#eab308" stroke="#fff" stroke-width="1.5"/>`);
+    }
+    markers.innerHTML = dots.join("");
+
+    const refVal = this._interpolateRef((this._data && this._data.reference_curve) || [], b.temp);
+    const rows = [
+      `<div class="tip-head">${b.temp} °C buiten <span>(${b.count}×)</span></div>`,
+    ];
+    if (v.cop && b.cop != null) rows.push(`<div><i style="background:#3b82f6"></i>COP: <b>${b.cop.toFixed(2)}</b></div>`);
+    if (v.ref && refVal != null) rows.push(`<div><i style="background:#60a5fa"></i>Fabrieksref.: <b>${refVal.toFixed(2)}</b></div>`);
+    if (v.thermal && b.thermal_kw != null) rows.push(`<div><i style="background:#e67e22"></i>Warmtevraag: <b>${b.thermal_kw.toFixed(2)} kW</b></div>`);
+    if (v.electric && b.total_kw != null) rows.push(`<div><i style="background:#8b5cf6"></i>Elektrisch: <b>${b.total_kw.toFixed(2)} kW</b></div>`);
+    if (v.room && b.room_temp != null) rows.push(`<div><i style="background:#eab308"></i>Binnentemp: <b>${b.room_temp.toFixed(1)} °C</b></div>`);
+
+    tip.innerHTML = rows.join("");
+    tip.style.display = "block";
+
+    const pctX = (cx / 640) * 100;
+    if (pctX > 62) {
+      tip.style.left = "auto";
+      tip.style.right = `${Math.max(4, 100 - pctX + 3)}%`;
+    } else {
+      tip.style.right = "auto";
+      tip.style.left = `${Math.min(70, pctX + 3)}%`;
+    }
+  }
+
+  _bindEvents() {
+    this.shadowRoot.querySelectorAll(".leg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.series;
+        if (!key) return;
+        this._visible[key] = !this._visible[key];
+        this._render();
+      });
+    });
+
+    const zoomBtn = this.shadowRoot.querySelector(".zoom-btn");
+    if (zoomBtn) {
+      zoomBtn.addEventListener("click", () => {
+        this._zoomActive = !this._zoomActive;
+        this._hoverIdx = null;
+        this._render();
+      });
+    }
+
+    this.shadowRoot.querySelectorAll(".p-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.period;
+        if (!p) return;
+        this._period = p;
+        if (p === "custom" && (!this._customStart || !this._customEnd)) {
+          const now = new Date();
+          const past = new Date(now.getTime() - 29 * 86400000);
+          this._customEnd = now.toISOString().slice(0, 10);
+          this._customStart = past.toISOString().slice(0, 10);
+          this._render();
+        }
+        this._fetchPeriodStats();
+      });
+    });
+
+    const startInput = this.shadowRoot.querySelector(".p-start");
+    const endInput = this.shadowRoot.querySelector(".p-end");
+    if (startInput && endInput) {
+      const onDate = () => {
+        this._customStart = startInput.value;
+        this._customEnd = endInput.value;
+        if (this._customStart && this._customEnd) this._fetchPeriodStats();
+      };
+      startInput.addEventListener("change", onDate);
+      endInput.addEventListener("change", onDate);
+    }
+
+    const svg = this.shadowRoot.querySelector("svg.chart");
+    if (svg) {
+      const handleMove = (clientX) => {
+        const bins = this._sortedBins || [];
+        if (!bins.length || !this._ranges) return;
+        const rect = svg.getBoundingClientRect();
+        const svgX = ((clientX - rect.left) / Math.max(1, rect.width)) * 640;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        bins.forEach((b, idx) => {
+          const dist = Math.abs(this._x(b.temp, this._ranges) - svgX);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = idx;
+          }
+        });
+        if (bestDist <= 42) {
+          if (this._hoverIdx !== bestIdx) {
+            this._hoverIdx = bestIdx;
+            this._updateHoverUI();
+          }
+        } else if (this._hoverIdx != null) {
+          this._hoverIdx = null;
+          this._updateHoverUI();
+        }
+      };
+
+      svg.addEventListener("mousemove", (e) => handleMove(e.clientX));
+      svg.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches[0]) handleMove(e.touches[0].clientX);
+      }, { passive: true });
+      svg.addEventListener("mouseleave", () => {
+        this._hoverIdx = null;
+        this._updateHoverUI();
+      });
+    }
   }
 
   _render() {
     if (!this.shadowRoot) return;
     const d = this._data || {};
-    const bins = d.bins || [];
+    const bins = [...(d.bins || [])].sort((a, b) => a.temp - b.temp);
+    this._sortedBins = bins;
     const samples = d.samples || [];
     const refCurve = d.reference_curve || [];
     const reg = d.regression || {};
     const season = d.season || {};
+    const v = this._visible;
 
-    const copPts = bins.map((b) => `${this._x(b.temp).toFixed(1)},${this._yLeft(b.cop).toFixed(1)}`).join(" ");
-    const thPts = bins.map((b) => `${this._x(b.temp).toFixed(1)},${this._yLeft(b.thermal_kw).toFixed(1)}`).join(" ");
-    const totPts = bins.map((b) => `${this._x(b.temp).toFixed(1)},${this._yLeft(b.total_kw).toFixed(1)}`).join(" ");
-    const roomPts = bins
-      .filter((b) => b.room_temp != null)
-      .map((b) => `${this._x(b.temp).toFixed(1)},${this._yRight(b.room_temp).toFixed(1)}`)
-      .join(" ");
-    const refPts = refCurve
-      .map((r) => `${this._x(r.temp).toFixed(1)},${this._yLeft(r.cop).toFixed(1)}`)
-      .join(" ");
+    const r = this._calcRanges(bins, samples, refCurve);
+    this._ranges = r;
+
+    const inX = (t) => t >= r.minT && t <= r.maxT;
+    const copPts = v.cop
+      ? bins.filter((b) => inX(b.temp)).map((b) => `${this._x(b.temp, r).toFixed(1)},${this._yLeft(b.cop, r).toFixed(1)}`).join(" ")
+      : "";
+    const thPts = v.thermal
+      ? bins.filter((b) => inX(b.temp)).map((b) => `${this._x(b.temp, r).toFixed(1)},${this._yLeft(b.thermal_kw, r).toFixed(1)}`).join(" ")
+      : "";
+    const totPts = v.electric
+      ? bins.filter((b) => inX(b.temp)).map((b) => `${this._x(b.temp, r).toFixed(1)},${this._yLeft(b.total_kw, r).toFixed(1)}`).join(" ")
+      : "";
+    const roomPts = v.room
+      ? bins
+          .filter((b) => b.room_temp != null && inX(b.temp))
+          .map((b) => `${this._x(b.temp, r).toFixed(1)},${this._yRight(b.room_temp, r).toFixed(1)}`)
+          .join(" ")
+      : "";
+    const refPts = v.ref
+      ? refCurve
+          .filter((pt) => inX(pt.temp))
+          .map((pt) => `${this._x(pt.temp, r).toFixed(1)},${this._yLeft(pt.cop, r).toFixed(1)}`)
+          .join(" ")
+      : "";
 
     let regLine = "";
-    if (reg.thermal_slope != null && reg.thermal_intercept != null) {
-      const y1 = this._yLeft(reg.thermal_slope * -10 + reg.thermal_intercept);
-      const y2 = this._yLeft(reg.thermal_slope * 18 + reg.thermal_intercept);
-      regLine = `<line x1="${this._x(-10).toFixed(1)}" y1="${y1.toFixed(1)}" x2="${this._x(18).toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e67e22" stroke-width="1.8" stroke-dasharray="4 4"/>`;
+    if (v.thermal && reg.thermal_slope != null && reg.thermal_intercept != null) {
+      const t1 = r.minT;
+      const t2 = Math.min(18, r.maxT);
+      const y1 = this._yLeft(Math.max(0, reg.thermal_slope * t1 + reg.thermal_intercept), r);
+      const y2 = this._yLeft(Math.max(0, reg.thermal_slope * t2 + reg.thermal_intercept), r);
+      regLine = `<line x1="${this._x(t1, r).toFixed(1)}" y1="${y1.toFixed(1)}" x2="${this._x(t2, r).toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e67e22" stroke-width="1.8" stroke-dasharray="4 4"/>`;
     }
 
-    const scatter = samples
-      .map((s) => {
-        const cx = this._x(s.o).toFixed(1);
-        const cyCop = this._yLeft(s.c).toFixed(1);
-        const cyTh = this._yLeft(s.th).toFixed(1);
-        return `<circle cx="${cx}" cy="${cyCop}" r="2.6" fill="rgba(59,130,246,0.35)"/><circle cx="${cx}" cy="${cyTh}" r="2.6" fill="rgba(16,185,129,0.42)"/>`;
-      })
-      .join("");
+    const scatter = v.scatter
+      ? samples
+          .filter((s) => inX(s.o))
+          .map((s) => {
+            const cx = this._x(s.o, r).toFixed(1);
+            const parts = [];
+            if (v.cop && s.c != null) {
+              parts.push(`<circle cx="${cx}" cy="${this._yLeft(s.c, r).toFixed(1)}" r="2.5" fill="rgba(59,130,246,0.34)"/>`);
+            }
+            if (v.thermal && s.th != null) {
+              parts.push(`<circle cx="${cx}" cy="${this._yLeft(s.th, r).toFixed(1)}" r="2.5" fill="rgba(16,185,129,0.40)"/>`);
+            }
+            return parts.join("");
+          })
+          .join("")
+      : "";
+
+    const xTicks = [];
+    const xStep = r.maxT - r.minT <= 14 ? 2 : 5;
+    const xStart = Math.ceil(r.minT / xStep) * xStep;
+    for (let t = xStart; t <= r.maxT; t += xStep) {
+      xTicks.push(t);
+    }
 
     const binMap = Object.fromEntries(bins.map((b) => [Math.round(b.temp), b]));
     const silentCells = [];
@@ -118,16 +423,30 @@ class CopMonitorCurveCard extends HTMLElement {
     const scopH2 = season.scop_h2 != null ? Number(season.scop_h2).toFixed(2) : "—";
     const scopH3 = season.scop_h3 != null ? Number(season.scop_h3).toFixed(2) : "—";
 
+    const leg = (key, color, label) =>
+      `<button type="button" class="leg-btn ${v[key] ? "active" : "off"}" data-series="${key}"><i class="dot" style="background:${color}"></i>${label}</button>`;
+
     this.shadowRoot.innerHTML = `
       <style>
         ha-card { padding: 16px 18px; font-family: var(--paper-font-body1_-_font-family, sans-serif); }
-        .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+        .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
         .title { font-size: 16px; font-weight: 700; color: var(--primary-text-color); }
         .sub { font-size: 11.5px; color: var(--secondary-text-color); margin-top: 2px; }
+        .top-right { display: flex; gap: 6px; align-items: center; }
         .badge { font-size: 11px; padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(127,127,127,0.3); color: var(--secondary-text-color); }
-        .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--secondary-text-color); margin-bottom: 8px; }
-        .dot { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
-        svg { width: 100%; height: auto; display: block; }
+        .zoom-btn { font-size: 11px; padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(127,127,127,0.32); background: transparent; color: var(--primary-text-color); cursor: pointer; }
+        .zoom-btn:hover { background: rgba(127,127,127,0.12); }
+        .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .leg-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--primary-text-color); background: rgba(127,127,127,0.08); border: 1px solid rgba(127,127,127,0.2); border-radius: 999px; padding: 3px 10px; cursor: pointer; transition: opacity 0.15s, background 0.15s; }
+        .leg-btn:hover { background: rgba(127,127,127,0.16); }
+        .leg-btn.off { opacity: 0.42; text-decoration: line-through; }
+        .dot { display: inline-block; width: 10px; height: 3px; border-radius: 2px; }
+        .chart-wrap { position: relative; }
+        svg.chart { width: 100%; height: auto; display: block; cursor: crosshair; }
+        .tooltip { display: none; position: absolute; top: 12px; z-index: 4; pointer-events: none; min-width: 155px; padding: 8px 10px; border-radius: 10px; background: var(--card-background-color, rgba(24,24,27,0.92)); border: 1px solid rgba(127,127,127,0.28); box-shadow: 0 6px 20px rgba(0,0,0,0.22); font-size: 11.5px; color: var(--primary-text-color); line-height: 1.5; backdrop-filter: blur(8px); }
+        .tip-head { font-weight: 700; margin-bottom: 3px; border-bottom: 1px solid rgba(127,127,127,0.2); padding-bottom: 2px; }
+        .tip-head span { font-weight: 400; color: var(--secondary-text-color); }
+        .tooltip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
         .ax { fill: var(--secondary-text-color); font-size: 10px; }
         .grid { stroke: rgba(127,127,127,0.16); stroke-width: 1; }
         .silent-bar { display: flex; gap: 3px; margin: 6px 28px 14px 42px; align-items: center; }
@@ -142,6 +461,20 @@ class CopMonitorCurveCard extends HTMLElement {
         .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
         .kpi-v { font-size: 17px; font-weight: 700; color: var(--primary-text-color); }
         .kpi-l { font-size: 11px; color: var(--secondary-text-color); }
+        .cmp-box { border-top: 1px solid rgba(127,127,127,0.2); margin-top: 14px; padding-top: 12px; }
+        .cmp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .p-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+        .p-btn { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(127,127,127,0.25); background: transparent; color: var(--secondary-text-color); cursor: pointer; }
+        .p-btn.active { background: var(--primary-color, #3b82f6); color: #fff; border-color: transparent; font-weight: 600; }
+        .p-dates { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 11.5px; color: var(--secondary-text-color); flex-wrap: wrap; }
+        .p-dates input { font-size: 11.5px; padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(127,127,127,0.3); background: transparent; color: var(--primary-text-color); }
+        .cmp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        @media (max-width: 560px) { .cmp-grid { grid-template-columns: repeat(2, 1fr); } }
+        .cmp-card { padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,0.08); }
+        .cmp-val { font-size: 15px; font-weight: 700; color: var(--primary-text-color); }
+        .cmp-yoy { font-size: 10.5px; color: var(--secondary-text-color); margin-top: 2px; }
+        .pos { color: #2ecc71; font-weight: 600; }
+        .neg { color: #ef4444; font-weight: 600; }
       </style>
       <ha-card>
         <div class="top">
@@ -149,45 +482,54 @@ class CopMonitorCurveCard extends HTMLElement {
             <div class="title">${this._config.title}</div>
             <div class="sub">${samples.length} meetpunten · ${bins.length} temperatuurbins${reg.heat_loss_minus10_kw != null ? ` · Warmteverlies -10 °C: ${reg.heat_loss_minus10_kw} kW` : ""}${reg.bivalence_temp_c != null ? ` · Bivalentiepunt: ${reg.bivalence_temp_c} °C` : ""}</div>
           </div>
-          <span class="badge">${season.label || "Stookseizoen"}</span>
+          <div class="top-right">
+            <button type="button" class="zoom-btn">${this._zoomActive ? "Volledig (-10°..20°)" : "Zoom actief bereik"}</button>
+            <span class="badge">${season.label || "Stookseizoen"}</span>
+          </div>
         </div>
 
         <div class="legend">
-          <span><i class="dot" style="background:#3b82f6"></i>COP</span>
-          <span><i class="dot" style="background:#e67e22"></i>Warmtevraag (kW)</span>
-          <span><i class="dot" style="background:#8b5cf6"></i>Elektrisch (kW)</span>
-          <span><i class="dot" style="background:#eab308"></i>Binnentemp (°C)</span>
-          <span><i class="dot" style="background:#60a5fa"></i>Fabrieksref. (W35)</span>
+          ${leg("cop", "#3b82f6", "COP")}
+          ${leg("thermal", "#e67e22", "Warmtevraag (kW)")}
+          ${leg("electric", "#8b5cf6", "Elektrisch (kW)")}
+          ${leg("room", "#eab308", "Binnentemp (°C)")}
+          ${leg("ref", "#60a5fa", "Fabrieksref. (W35)")}
+          ${leg("scatter", "#10b981", "Meetpunten")}
         </div>
 
-        <svg viewBox="0 0 640 258" xmlns="http://www.w3.org/2000/svg">
-          ${[1.0, 2.5, 4.0, 5.5, 7.0, 8.5]
-            .map(
-              (v) =>
-                `<line x1="46" y1="${this._yLeft(v)}" x2="586" y2="${this._yLeft(v)}" class="grid"/><text x="38" y="${this._yLeft(v) + 3}" text-anchor="end" class="ax">${v.toFixed(1)}</text>`
-            )
-            .join("")}
-          ${[18, 19, 20, 21, 22, 23]
-            .map(
-              (v) =>
-                `<text x="594" y="${this._yRight(v) + 3}" class="ax" style="fill:#eab308">${v}°</text>`
-            )
-            .join("")}
-          ${[-10, -5, 0, 5, 10, 15, 20]
-            .map(
-              (t) =>
-                `<line x1="${this._x(t)}" y1="25" x2="${this._x(t)}" y2="230" class="grid"/><text x="${this._x(t)}" y="246" text-anchor="middle" class="ax">${t}°</text>`
-            )
-            .join("")}
+        <div class="chart-wrap">
+          <div class="tooltip"></div>
+          <svg class="chart" viewBox="0 0 640 258" xmlns="http://www.w3.org/2000/svg">
+            ${r.leftTicks
+              .map(
+                (val) =>
+                  `<line x1="46" y1="${this._yLeft(val, r)}" x2="586" y2="${this._yLeft(val, r)}" class="grid"/><text x="38" y="${this._yLeft(val, r) + 3}" text-anchor="end" class="ax">${val.toFixed(1)}</text>`
+              )
+              .join("")}
+            ${v.room ? r.rightTicks
+              .map(
+                (val) =>
+                  `<text x="594" y="${this._yRight(val, r) + 3}" class="ax" style="fill:#eab308">${val}°</text>`
+              )
+              .join("") : ""}
+            ${xTicks
+              .map(
+                (t) =>
+                  `<line x1="${this._x(t, r)}" y1="25" x2="${this._x(t, r)}" y2="230" class="grid"/><text x="${this._x(t, r)}" y="246" text-anchor="middle" class="ax">${t}°</text>`
+              )
+              .join("")}
 
-          ${scatter}
-          ${refPts ? `<polyline fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="3 3" points="${refPts}"/>` : ""}
-          ${regLine}
-          ${copPts ? `<polyline fill="none" stroke="#3b82f6" stroke-width="2.4" points="${copPts}"/>` : ""}
-          ${thPts ? `<polyline fill="none" stroke="#e67e22" stroke-width="2.2" points="${thPts}"/>` : ""}
-          ${totPts ? `<polyline fill="none" stroke="#8b5cf6" stroke-width="1.8" points="${totPts}"/>` : ""}
-          ${roomPts ? `<polyline fill="none" stroke="#eab308" stroke-width="2" points="${roomPts}"/>` : ""}
-        </svg>
+            ${scatter}
+            ${refPts ? `<polyline fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="3 3" points="${refPts}"/>` : ""}
+            ${regLine}
+            ${copPts ? `<polyline fill="none" stroke="#3b82f6" stroke-width="2.4" points="${copPts}"/>` : ""}
+            ${thPts ? `<polyline fill="none" stroke="#e67e22" stroke-width="2.2" points="${thPts}"/>` : ""}
+            ${totPts ? `<polyline fill="none" stroke="#8b5cf6" stroke-width="1.8" points="${totPts}"/>` : ""}
+            ${roomPts ? `<polyline fill="none" stroke="#eab308" stroke-width="2" points="${roomPts}"/>` : ""}
+            <line class="crosshair" x1="0" y1="25" x2="0" y2="230" stroke="var(--primary-text-color)" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
+            <g class="hover-markers"></g>
+          </svg>
+        </div>
 
         <div class="sub" style="margin-left:42px; margin-bottom:2px">Stille modus per buitentemperatuur (-8° t/m +18°):</div>
         <div class="silent-bar">${silentCells.join("")}</div>
@@ -211,7 +553,76 @@ class CopMonitorCurveCard extends HTMLElement {
             <div><div class="kpi-v" style="color:#a78bfa">${season.buh_kwh ?? 0} kWh</div><div class="kpi-l">COP1 bijverwarming (BUH)</div></div>
           </div>
         </div>
+
+        ${this._renderCompareSection()}
       </ha-card>
+    `;
+
+    this._bindEvents();
+    this._updateHoverUI();
+  }
+
+  _renderCompareSection() {
+    const pBtn = (id, lbl) =>
+      `<button type="button" class="p-btn ${this._period === id ? "active" : ""}" data-period="${id}">${lbl}</button>`;
+
+    const pd = this._periodData || {};
+    const cur = pd.current || {};
+    const prev = pd.previous || {};
+    const diff = pd.diff || {};
+
+    const fmtDelta = (val, unit = "%", goodWhenPositive = true) => {
+      if (val == null) return "";
+      const sign = val > 0 ? "+" : "";
+      const cls = val === 0 ? "" : (val > 0) === goodWhenPositive ? "pos" : "neg";
+      return `<span class="${cls}">${sign}${val}${unit}</span>`;
+    };
+
+    const customDates = this._period === "custom"
+      ? `<div class="p-dates">Van <input type="date" class="p-start" value="${this._customStart}"/> t/m <input type="date" class="p-end" value="${this._customEnd}"/></div>`
+      : "";
+
+    return `
+      <div class="cmp-box">
+        <div class="cmp-head">
+          <div class="sub" style="font-weight:600">Periode & Vergelijking met vorig jaar</div>
+          <div class="p-tabs">
+            ${pBtn("season", "Stookseizoen")}
+            ${pBtn("30d", "30 dagen")}
+            ${pBtn("month", "Deze maand")}
+            ${pBtn("year", "Dit jaar")}
+            ${pBtn("custom", "Aangepast")}
+          </div>
+        </div>
+        ${customDates}
+        ${
+          cur.has_data
+            ? `<div class="sub" style="margin-bottom:6px">${cur.label}${prev.has_data ? ` vs. ${prev.label}` : " (geen data van vorig jaar voor deze periode)"}</div>
+               <div class="cmp-grid">
+                 <div class="cmp-card">
+                   <div class="kpi-l">Gem. COP</div>
+                   <div class="cmp-val">${cur.cop != null ? cur.cop.toFixed(2) : "—"}</div>
+                   <div class="cmp-yoy">${prev.has_data && prev.cop != null ? `Vorig jaar: ${prev.cop.toFixed(2)} (${fmtDelta(diff.cop_diff, "", true)})` : "—"}</div>
+                 </div>
+                 <div class="cmp-card">
+                   <div class="kpi-l">Stroomverbruik</div>
+                   <div class="cmp-val">${cur.elec_kwh} kWh</div>
+                   <div class="cmp-yoy">${prev.has_data ? `Vorig jaar: ${prev.elec_kwh} kWh (${fmtDelta(diff.elec_pct, "%", false)})` : "—"}</div>
+                 </div>
+                 <div class="cmp-card">
+                   <div class="kpi-l">Warmteopbrengst</div>
+                   <div class="cmp-val">${cur.thermal_kwh} kWh</div>
+                   <div class="cmp-yoy">${prev.has_data ? `Vorig jaar: ${prev.thermal_kwh} kWh (${fmtDelta(diff.thermal_pct, "%", true)})` : "—"}</div>
+                 </div>
+                 <div class="cmp-card">
+                   <div class="kpi-l">kWh / Graaddag</div>
+                   <div class="cmp-val">${cur.kwh_per_hdd != null ? cur.kwh_per_hdd.toFixed(3) : "—"}</div>
+                   <div class="cmp-yoy">${prev.has_data && prev.kwh_per_hdd != null ? `Vorig jaar: ${prev.kwh_per_hdd.toFixed(3)} (${fmtDelta(diff.kwh_per_hdd_pct, "%", false)})` : `Buiten gem: ${cur.avg_outside_temp_c ?? "—"} °C`}</div>
+                 </div>
+               </div>`
+            : `<div class="sub">Geen historische statistieken gevonden voor deze periode.</div>`
+        }
+      </div>
     `;
   }
 }
@@ -258,6 +669,6 @@ if (!window.customCards.some((c) => c.type === "cop-monitor-curve-card")) {
     type: "cop-monitor-curve-card",
     name: "COP Monitor Stooklijn & Seizoen",
     preview: true,
-    description: "Scatter- en trendgrafiek (COP, warmtevraag, binnentemp, Daikin-referentie) + stookseizoen-SCOP.",
+    description: "Interactieve scatter- en trendgrafiek (COP, warmtevraag, binnentemp, Daikin-referentie) + stookseizoen-SCOP.",
   });
 }

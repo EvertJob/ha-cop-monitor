@@ -3,7 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "cop_monitor"
-CARD_VERSION = "3.0.0"
+CARD_VERSION = "3.0.2"
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BUTTON]
 
 CONF_NAME = "name"
@@ -46,8 +46,11 @@ MAX_RECENT_SAMPLES = 450
 MIN_SAMPLE_INTERVAL_SEC = 180  # 3 min between scatter points
 
 SERVICE_SIMULATE_SAMPLE = "simulate_sample"
+SERVICE_BACKFILL_HISTORY = "backfill_history"
 ATTR_ENTRY_ID = "entry_id"
 ATTR_DEVICE_ID = "device_id"
+ATTR_DAYS = "days"
+ATTR_IMPORT_STATISTICS = "import_statistics"
 ATTR_POWER_W = "power_w"
 ATTR_BUH_POWER_W = "buh_power_w"
 ATTR_THERMAL_POWER_W = "thermal_power_w"

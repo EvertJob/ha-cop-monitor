@@ -47,6 +47,17 @@ HEAT_PUMP_SPECS: dict[str, HeatPumpSpec] = {
             15: (5.95, 8.8),
         },
     },
+    "daikin_ehvx08s23ej6v": {
+        "label": "Daikin Altherma 3 R F (EHVX08S23EJ6V · 8 kW · W35)",
+        "points": {
+            -10: (2.45, 6.50),
+            -7: (2.74, 7.28),
+            2: (3.50, 7.80),
+            7: (4.60, 7.50),
+            12: (5.30, 8.00),
+            15: (5.80, 8.30),
+        },
+    },
     "daikin_altherma_3_11": {
         "label": "Daikin Altherma 3 H HT (11–14 kW · W35)",
         "points": {

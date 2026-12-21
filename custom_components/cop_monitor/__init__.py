@@ -11,9 +11,19 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    Event,
+    HomeAssistant,
+    ServiceCall,
+    SupportsResponse,
+    callback,
+)
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -25,16 +35,19 @@ from homeassistant.util import dt as dt_util
 
 from .calculator import (
     CopCalculator,
+    compute_thermal_power_w,
     normalize_flow_l_min,
     normalize_power_w,
     safe_float,
 )
 from .const import (
     ATTR_BUH_POWER_W,
+    ATTR_DAYS,
     ATTR_DEVICE_ID,
     ATTR_DURATION_SECONDS,
     ATTR_ENTRY_ID,
     ATTR_FLOW_L_MIN,
+    ATTR_IMPORT_STATISTICS,
     ATTR_MODE,
     ATTR_POWER_W,
     ATTR_RETURN_TEMP_C,
@@ -73,7 +86,9 @@ from .const import (
     DEFAULT_REFERENCE_MODEL,
     DEFAULT_WATER_TEMP_COMPENSATION,
     DOMAIN,
+    MIN_VALID_COP,
     PLATFORMS,
+    SERVICE_BACKFILL_HISTORY,
     SERVICE_SIMULATE_SAMPLE,
 )
 
@@ -103,6 +118,19 @@ SIMULATE_SAMPLE_SCHEMA = vol.Schema(
             vol.Coerce(int), vol.Range(min=10, max=3600)
         ),
         vol.Optional(ATTR_MODE): cv.string,
+    }
+)
+
+BACKFILL_HISTORY_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+        vol.Optional(ATTR_DEVICE_ID): cv.string,
+        vol.Optional(ATTR_DAYS, default=730): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=3650)
+        ),
+        vol.Optional(ATTR_IMPORT_STATISTICS, default=True): cv.boolean,
+        vol.Optional("fallback_power_entity"): cv.entity_id,
+        vol.Optional("room_temp_entity"): cv.entity_id,
     }
 )
 
@@ -373,6 +401,312 @@ class CopMonitorCoordinator:
         self.calculator.reset_all()
         self._notify_listeners()
 
+    async def async_backfill_history(
+        self,
+        days: int = 730,
+        import_statistics: bool = True,
+        fallback_power_entity: str | None = None,
+        room_temp_entity: str | None = None,
+    ) -> dict[str, Any]:
+        """Backfill season bins, SCOP, heat loss, and long-term statistics from recorder."""
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.models import (
+            StatisticData,
+            StatisticMeanType,
+            StatisticMetaData,
+        )
+        from homeassistant.components.recorder.statistics import (
+            async_import_statistics,
+            statistics_during_period,
+        )
+
+        end_dt = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+        start_dt = end_dt - timedelta(days=days)
+
+        eff_room_entity = room_temp_entity or self.room_temp_entity
+
+        stat_ids = [
+            eid
+            for eid in (
+                self.power_entity,
+                fallback_power_entity,
+                self.buh_power_entity,
+                self.aux_pump_power_entity,
+                self.thermal_power_entity,
+                self.flow_entity,
+                self.supply_temp_entity,
+                self.return_temp_entity,
+                self.outside_temp_entity,
+                eff_room_entity,
+            )
+            if eid
+        ]
+
+        recorder = get_instance(self.hass)
+        by_ts: dict[float, dict[str, float]] = {}
+        chunk_start = start_dt
+        while chunk_start < end_dt:
+            chunk_end = min(end_dt, chunk_start + timedelta(days=7))
+            chunk_stats = await recorder.async_add_executor_job(
+                statistics_during_period,
+                self.hass,
+                chunk_start,
+                chunk_end,
+                set(stat_ids),
+                "hour",
+                None,
+                {"mean", "state"},
+            )
+            for eid, rows in chunk_stats.items():
+                for row in rows:
+                    ts = float(row["start"])
+                    val = row.get("mean")
+                    if val is None:
+                        val = row.get("state")
+                    if val is not None:
+                        by_ts.setdefault(ts, {})[eid] = float(val)
+            chunk_start = chunk_end
+
+        def _get_unit(eid: str | None) -> str | None:
+            if not eid:
+                return None
+            st = self.hass.states.get(eid)
+            return st.attributes.get("unit_of_measurement") if st else None
+
+        p_unit = _get_unit(self.power_entity)
+        fp_unit = _get_unit(fallback_power_entity)
+        b_unit = _get_unit(self.buh_power_entity)
+        a_unit = _get_unit(self.aux_pump_power_entity)
+        th_unit = _get_unit(self.thermal_power_entity)
+        fl_unit = _get_unit(self.flow_entity)
+
+        calc = self.calculator
+        calc.temp_bins.clear()
+        calc.recent_samples.clear()
+        calc.season_heat_loss_num = 0.0
+        calc.season_heat_loss_den = 0.0
+
+        now_local = dt_util.now()
+        season_year = now_local.year if now_local.month >= 10 else now_local.year - 1
+        season_start_utc = dt_util.as_utc(
+            datetime(season_year, 10, 1, 0, 0, 0, tzinfo=now_local.tzinfo)
+        )
+        hours_processed = 0
+        skip_no_power = 0
+        skip_low_power = 0
+        skip_no_thermal = 0
+        skip_cop_range = 0
+        cum_elec_kwh = 0.0
+        cum_thermal_kwh = 0.0
+        season_elec_kwh = 0.0
+        season_thermal_kwh = 0.0
+        season_hours = 0
+        cop_stats: list[StatisticData] = []
+        elec_by_ts: dict[float, StatisticData] = {}
+        thermal_by_ts: dict[float, StatisticData] = {}
+
+        for ts in sorted(by_ts):
+            row = by_ts[ts]
+            p_raw = row.get(self.power_entity)
+            used_p_unit = p_unit
+            if p_raw is None and fallback_power_entity:
+                p_raw = row.get(fallback_power_entity)
+                used_p_unit = fp_unit
+            if p_raw is None:
+                skip_no_power += 1
+                continue
+            h2_w = max(0.0, normalize_power_w(p_raw, used_p_unit) or 0.0)
+            buh_w = max(
+                0.0,
+                normalize_power_w(row.get(self.buh_power_entity), b_unit) or 0.0,
+            )
+            aux_w = max(
+                0.0,
+                normalize_power_w(row.get(self.aux_pump_power_entity), a_unit) or 0.0,
+            )
+            total_elec_w = h2_w + buh_w + aux_w
+            if total_elec_w < calc.min_power_w:
+                skip_low_power += 1
+                continue
+
+            th_raw = (
+                normalize_power_w(row.get(self.thermal_power_entity), th_unit)
+                if self.thermal_power_entity
+                else None
+            )
+            if th_raw is not None and th_raw <= 0:
+                th_raw = None
+            flow_l = (
+                normalize_flow_l_min(row.get(self.flow_entity), fl_unit)
+                if self.flow_entity
+                else None
+            )
+            sup_c = row.get(self.supply_temp_entity) if self.supply_temp_entity else None
+            ret_c = row.get(self.return_temp_entity) if self.return_temp_entity else None
+            out_c = row.get(self.outside_temp_entity) if self.outside_temp_entity else None
+            room_c = row.get(eff_room_entity) if eff_room_entity else None
+
+            raw_th_w, _, _ = compute_thermal_power_w(
+                thermal_power_w=th_raw,
+                flow_l_min=flow_l,
+                supply_temp_c=sup_c,
+                return_temp_c=ret_c,
+                fluid_heat_capacity=calc.fluid_heat_capacity,
+                water_temp_compensation=calc.water_temp_compensation,
+            )
+            if raw_th_w is None or raw_th_w <= 0:
+                skip_no_thermal += 1
+                continue
+
+            cop = raw_th_w / total_elec_w
+            if not (MIN_VALID_COP <= cop <= calc.max_cop):
+                skip_cop_range += 1
+                continue
+
+            hours_processed += 1
+            e_kwh = total_elec_w / 1000.0
+            th_kwh = raw_th_w / 1000.0
+            cum_elec_kwh += e_kwh
+            cum_thermal_kwh += th_kwh
+            dt_utc = dt_util.utc_from_timestamp(ts)
+
+            if dt_utc >= season_start_utc:
+                season_hours += 1
+                season_elec_kwh += e_kwh
+                season_thermal_kwh += th_kwh
+                if out_c is not None:
+                    calc._record_curve_point(
+                        now=dt_utc,
+                        outside_temp_c=out_c,
+                        cop=round(cop, 2),
+                        thermal_kw=th_kwh,
+                        total_kw=e_kwh,
+                        room_temp_c=room_c,
+                        silent_active=False,
+                    )
+                    if room_c is not None and (room_c - out_c) >= 3.0:
+                        calc.season_heat_loss_num += raw_th_w * 3600.0
+                        calc.season_heat_loss_den += (room_c - out_c) * 3600.0
+
+            cop_stats.append(StatisticData(start=dt_utc, mean=round(cop, 2)))
+            elec_by_ts[ts] = StatisticData(
+                start=dt_utc, state=round(e_kwh, 3), sum=round(cum_elec_kwh, 3)
+            )
+            thermal_by_ts[ts] = StatisticData(
+                start=dt_utc, state=round(th_kwh, 3), sum=round(cum_thermal_kwh, 3)
+            )
+
+        if hours_processed > 0:
+            calc.total_elec_kwh = cum_elec_kwh
+            calc.total_h2_elec_kwh = cum_elec_kwh
+            calc.total_thermal_kwh = cum_thermal_kwh
+            if season_hours > 0:
+                calc.season_heating_elec_kwh = season_elec_kwh
+                calc.season_heating_thermal_kwh = season_thermal_kwh
+                calc.season_active_seconds = season_hours * 3600.0
+            await self._store.async_save(calc.export_store_data())
+            self._notify_listeners()
+
+        if import_statistics and hours_processed > 0:
+            ent_reg = er.async_get(self.hass)
+            eid_live = ent_reg.async_get_entity_id(
+                "sensor", DOMAIN, f"{self.entry.entry_id}_live_cop"
+            )
+            eid_elec = ent_reg.async_get_entity_id(
+                "sensor", DOMAIN, f"{self.entry.entry_id}_daily_elec_kwh"
+            )
+            eid_therm = ent_reg.async_get_entity_id(
+                "sensor", DOMAIN, f"{self.entry.entry_id}_daily_thermal_kwh"
+            )
+
+            recent_ids = [eid for eid in (eid_elec, eid_therm) if eid]
+            if recent_ids:
+                existing_recent = await recorder.async_add_executor_job(
+                    statistics_during_period,
+                    self.hass,
+                    end_dt - timedelta(days=14),
+                    end_dt + timedelta(hours=1),
+                    set(recent_ids),
+                    "hour",
+                    None,
+                    {"sum", "state"},
+                )
+                for eid, target_map, final_sum in (
+                    (eid_elec, elec_by_ts, cum_elec_kwh),
+                    (eid_therm, thermal_by_ts, cum_thermal_kwh),
+                ):
+                    if not eid:
+                        continue
+                    for row in existing_recent.get(eid, []):
+                        rts = float(row["start"])
+                        if rts not in target_map:
+                            target_map[rts] = StatisticData(
+                                start=dt_util.utc_from_timestamp(rts),
+                                state=float(row.get("state") or 0.0),
+                                sum=round(final_sum, 3),
+                            )
+
+            elec_stats = [elec_by_ts[k] for k in sorted(elec_by_ts)]
+            thermal_stats = [thermal_by_ts[k] for k in sorted(thermal_by_ts)]
+            if eid_live:
+                async_import_statistics(
+                    self.hass,
+                    StatisticMetaData(
+                        has_sum=False,
+                        mean_type=StatisticMeanType.ARITHMETIC,
+                        name=None,
+                        source="recorder",
+                        statistic_id=eid_live,
+                        unit_class=None,
+                        unit_of_measurement=None,
+                    ),
+                    cop_stats,
+                )
+            if eid_elec:
+                async_import_statistics(
+                    self.hass,
+                    StatisticMetaData(
+                        has_sum=True,
+                        mean_type=StatisticMeanType.NONE,
+                        name=None,
+                        source="recorder",
+                        statistic_id=eid_elec,
+                        unit_class="energy",
+                        unit_of_measurement="kWh",
+                    ),
+                    elec_stats,
+                )
+            if eid_therm:
+                async_import_statistics(
+                    self.hass,
+                    StatisticMetaData(
+                        has_sum=True,
+                        mean_type=StatisticMeanType.NONE,
+                        name=None,
+                        source="recorder",
+                        statistic_id=eid_therm,
+                        unit_class="energy",
+                        unit_of_measurement="kWh",
+                    ),
+                    thermal_stats,
+                )
+
+        sorted_ts = sorted(by_ts)
+        return {
+            "total_timestamps": len(sorted_ts),
+            "first_ts": dt_util.utc_from_timestamp(sorted_ts[0]).isoformat() if sorted_ts else None,
+            "last_ts": dt_util.utc_from_timestamp(sorted_ts[-1]).isoformat() if sorted_ts else None,
+            "hours_processed": hours_processed,
+            "skip_no_power": skip_no_power,
+            "skip_low_power": skip_low_power,
+            "skip_no_thermal": skip_no_thermal,
+            "skip_cop_range": skip_cop_range,
+            "total_elec_kwh": round(cum_elec_kwh, 1),
+            "total_thermal_kwh": round(cum_thermal_kwh, 1),
+            "season_hours": season_hours,
+            "heat_loss_w_per_k": calc.heat_loss_w_per_k,
+        }
+
 
 def _resolve_coordinator(
     hass: HomeAssistant, entry_id: str | None, device_id: str | None
@@ -434,6 +768,172 @@ def _ws_get_curve_data(
     connection.send_result(msg["id"], coord.calculator.get_curve_payload())
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "cop_monitor/get_period_stats",
+        vol.Optional("entry_id"): cv.string,
+        vol.Optional("period", default="season"): vol.In(
+            ["season", "30d", "month", "year", "custom"]
+        ),
+        vol.Optional("start_date"): cv.string,
+        vol.Optional("end_date"): cv.string,
+    }
+)
+@websocket_api.async_response
+async def _ws_get_period_stats(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return energy, COP, degree-days and year-over-year comparison for a period."""
+    from homeassistant.components.recorder import get_instance
+    from homeassistant.components.recorder.statistics import statistics_during_period
+
+    coordinators = {
+        k: v for k, v in hass.data.get(DOMAIN, {}).items()
+        if isinstance(v, CopMonitorCoordinator)
+    }
+    entry_id = msg.get("entry_id")
+    coord = coordinators.get(entry_id) if entry_id else (
+        next(iter(coordinators.values())) if coordinators else None
+    )
+    if coord is None:
+        connection.send_error(msg["id"], "not_found", "Geen COP Monitor gevonden")
+        return
+
+    now_local = dt_util.now()
+    today = now_local.date()
+    period = msg.get("period", "season")
+
+    if period == "month":
+        start_d = today.replace(day=1)
+        end_d = today
+        label = "Deze maand"
+    elif period == "30d":
+        start_d = (now_local - timedelta(days=29)).date()
+        end_d = today
+        label = "Laatste 30 dagen"
+    elif period == "year":
+        start_d = today.replace(month=1, day=1)
+        end_d = today
+        label = f"Jaar {today.year}"
+    elif period == "custom" and msg.get("start_date") and msg.get("end_date"):
+        try:
+            start_d = datetime.strptime(msg["start_date"], "%Y-%m-%d").date()
+            end_d = datetime.strptime(msg["end_date"], "%Y-%m-%d").date()
+            if end_d < start_d:
+                start_d, end_d = end_d, start_d
+            label = f"{start_d.strftime('%d-%m-%Y')} t/m {end_d.strftime('%d-%m-%Y')}"
+        except ValueError:
+            connection.send_error(msg["id"], "invalid_format", "Ongeldige datum")
+            return
+    else:
+        s_year = today.year if today.month >= 10 else today.year - 1
+        start_d = datetime(s_year, 10, 1).date()
+        end_d = today
+        label = f"Stookseizoen {s_year}/{s_year + 1}"
+
+    def _shift_year(d: Any, delta: int) -> Any:
+        try:
+            return d.replace(year=d.year + delta)
+        except ValueError:
+            return d.replace(year=d.year + delta, day=28)
+
+    prev_start_d = _shift_year(start_d, -1)
+    prev_end_d = _shift_year(end_d, -1)
+
+    ent_reg = er.async_get(hass)
+    eid_elec = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, f"{coord.entry.entry_id}_daily_elec_kwh"
+    )
+    eid_therm = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, f"{coord.entry.entry_id}_daily_thermal_kwh"
+    )
+    eid_out = coord.outside_temp_entity
+
+    stat_ids = {eid for eid in (eid_elec, eid_therm, eid_out) if eid}
+    recorder = get_instance(hass)
+
+    async def _query_range(sd: Any, ed: Any, rng_label: str) -> dict[str, Any]:
+        s_utc = dt_util.as_utc(
+            datetime(sd.year, sd.month, sd.day, 0, 0, 0, tzinfo=now_local.tzinfo)
+        )
+        e_utc = dt_util.as_utc(
+            datetime(ed.year, ed.month, ed.day, 23, 59, 59, tzinfo=now_local.tzinfo)
+        )
+        if not stat_ids:
+            return {"label": rng_label, "has_data": False}
+
+        rows_by_id = await recorder.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            s_utc,
+            e_utc,
+            stat_ids,
+            "day",
+            None,
+            {"change", "mean"},
+        )
+        elec_kwh = sum(
+            max(0.0, float(r.get("change") or 0.0))
+            for r in rows_by_id.get(eid_elec or "", [])
+        )
+        thermal_kwh = sum(
+            max(0.0, float(r.get("change") or 0.0))
+            for r in rows_by_id.get(eid_therm or "", [])
+        )
+        out_temps = [
+            float(r["mean"])
+            for r in rows_by_id.get(eid_out or "", [])
+            if r.get("mean") is not None
+        ]
+        avg_out = round(sum(out_temps) / len(out_temps), 1) if out_temps else None
+        hdd = round(sum(max(0.0, 18.0 - t) for t in out_temps), 1) if out_temps else None
+        cop = round(thermal_kwh / elec_kwh, 2) if elec_kwh > 0 else None
+        kwh_per_hdd = (
+            round(elec_kwh / hdd, 3) if hdd is not None and hdd > 0 and elec_kwh > 0 else None
+        )
+        return {
+            "label": rng_label,
+            "start": sd.isoformat(),
+            "end": ed.isoformat(),
+            "has_data": (elec_kwh > 0 or thermal_kwh > 0),
+            "elec_kwh": round(elec_kwh, 1),
+            "thermal_kwh": round(thermal_kwh, 1),
+            "cop": cop,
+            "avg_outside_temp_c": avg_out,
+            "hdd": hdd,
+            "kwh_per_hdd": kwh_per_hdd,
+            "days": len(rows_by_id.get(eid_elec or "", [])),
+        }
+
+    cur = await _query_range(start_d, end_d, label)
+    prev = await _query_range(
+        prev_start_d,
+        prev_end_d,
+        f"Vorig jaar ({prev_start_d.strftime('%d-%m-%Y')} t/m {prev_end_d.strftime('%d-%m-%Y')})",
+    )
+
+    def _pct(a: float | None, b: float | None) -> float | None:
+        if a is None or b is None or b == 0:
+            return None
+        return round(((a - b) / b) * 100.0, 1)
+
+    diff = {
+        "elec_pct": _pct(cur.get("elec_kwh"), prev.get("elec_kwh")) if prev.get("has_data") else None,
+        "thermal_pct": _pct(cur.get("thermal_kwh"), prev.get("thermal_kwh")) if prev.get("has_data") else None,
+        "cop_diff": (
+            round(cur["cop"] - prev["cop"], 2)
+            if prev.get("has_data") and cur.get("cop") is not None and prev.get("cop") is not None
+            else None
+        ),
+        "kwh_per_hdd_pct": _pct(cur.get("kwh_per_hdd"), prev.get("kwh_per_hdd"))
+        if prev.get("has_data")
+        else None,
+    }
+    connection.send_result(msg["id"], {"current": cur, "previous": prev, "diff": diff})
+
+
 async def _async_register_card(hass: HomeAssistant) -> None:
     """Register all bundled Lovelace card JS files once with cache-busting."""
     if hass.data[DOMAIN].get("_card_registered"):
@@ -472,6 +972,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if not hass.data[DOMAIN].get("_ws_registered"):
         websocket_api.async_register_command(hass, _ws_get_curve_data)
+        websocket_api.async_register_command(hass, _ws_get_period_stats)
         hass.data[DOMAIN]["_ws_registered"] = True
 
     coordinator = CopMonitorCoordinator(hass, entry)
@@ -508,6 +1009,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             schema=SIMULATE_SAMPLE_SCHEMA,
         )
 
+    if not hass.services.has_service(DOMAIN, SERVICE_BACKFILL_HISTORY):
+
+        async def _handle_backfill_history(call: ServiceCall) -> dict[str, Any]:
+            target = _resolve_coordinator(
+                hass,
+                call.data.get(ATTR_ENTRY_ID),
+                call.data.get(ATTR_DEVICE_ID),
+            )
+            return await target.async_backfill_history(
+                days=call.data[ATTR_DAYS],
+                import_statistics=call.data[ATTR_IMPORT_STATISTICS],
+                fallback_power_entity=call.data.get("fallback_power_entity"),
+                room_temp_entity=call.data.get("room_temp_entity"),
+            )
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_BACKFILL_HISTORY,
+            _handle_backfill_history,
+            schema=BACKFILL_HISTORY_SCHEMA,
+            supports_response=SupportsResponse.OPTIONAL,
+        )
+
     return True
 
 
@@ -530,5 +1054,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ]
         if not remaining:
             hass.services.async_remove(DOMAIN, SERVICE_SIMULATE_SAMPLE)
+            hass.services.async_remove(DOMAIN, SERVICE_BACKFILL_HISTORY)
 
     return unload_ok
