@@ -1,4 +1,8 @@
 class CopMonitorFlowCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("cop-monitor-flow-card-editor");
+  }
+
   static getStubConfig(hass) {
     const entities = Object.keys(hass.states || {});
     const live = entities.find((e) => e.endsWith("_live_cop")) || "sensor.warmtepomp_live_cop";
@@ -345,6 +349,67 @@ class CopMonitorFlowCard extends HTMLElement {
 
 if (!customElements.get("cop-monitor-flow-card")) {
   customElements.define("cop-monitor-flow-card", CopMonitorFlowCard);
+}
+
+class CopMonitorFlowCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { title: "Warmtepomp Live Schema", prefix: "warmtepomp", ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+  }
+
+  _render() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => s.label || s.name;
+      this._form.addEventListener("value-changed", (ev) => {
+        this._config = ev.detail.value;
+        this.dispatchEvent(
+          new CustomEvent("config-changed", {
+            detail: { config: this._config },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      });
+      this.shadowRoot.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.data = this._config || {};
+    this._form.schema = [
+      { name: "title", label: "Titel", selector: { text: {} } },
+      { name: "prefix", label: "COP Monitor prefix (bijv. warmtepomp)", selector: { text: {} } },
+      { name: "live_cop_entity", label: "Live COP sensor", selector: { entity: { domain: "sensor" } } },
+      { name: "power_entity", label: "Elektrisch vermogen (W)", selector: { entity: { domain: "sensor" } } },
+      { name: "buh_power_entity", label: "BUH vermogen (W)", selector: { entity: { domain: "sensor" } } },
+      { name: "thermal_power_entity", label: "Thermisch vermogen (W)", selector: { entity: { domain: "sensor" } } },
+      { name: "outside_temp_entity", label: "Buitentemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "supply_temp_entity", label: "Aanvoertemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "supply_setpoint_entity", label: "Aanvoer setpoint (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "return_temp_entity", label: "Retourtemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "flow_entity", label: "Waterflow (l/min)", selector: { entity: { domain: "sensor" } } },
+      { name: "pump_level_entity", label: "Pompstand (%)", selector: { entity: { domain: "sensor" } } },
+      { name: "pressure_entity", label: "Waterdruk (bar)", selector: { entity: { domain: "sensor" } } },
+      { name: "room_temp_entity", label: "Kamertemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "room_setpoint_entity", label: "Kamer setpoint (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "tank_temp_entity", label: "Tapwater / boilertemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "tank_setpoint_entity", label: "Tapwater setpoint (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "mode_entity", label: "Bedrijfsmodus sensor", selector: { entity: { domain: "sensor" } } },
+      { name: "defrost_entity", label: "Defrost sensor", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
+      { name: "compressor_freq_entity", label: "Compressor frequentie (rps)", selector: { entity: { domain: "sensor" } } },
+      { name: "discharge_temp_entity", label: "Dampleiding / perstemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+      { name: "suction_temp_entity", label: "Zuigleidingtemperatuur (°C)", selector: { entity: { domain: "sensor" } } },
+    ];
+  }
+}
+
+if (!customElements.get("cop-monitor-flow-card-editor")) {
+  customElements.define("cop-monitor-flow-card-editor", CopMonitorFlowCardEditor);
 }
 
 window.customCards = window.customCards || [];

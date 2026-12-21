@@ -1,4 +1,8 @@
 class CopMonitorCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("cop-monitor-card-editor");
+  }
+
   static getStubConfig(hass) {
     const entities = Object.keys(hass.states || {});
     const live = entities.find((e) => e.endsWith("_live_cop")) || "sensor.warmtepomp_live_cop";
@@ -303,6 +307,47 @@ class CopMonitorCard extends HTMLElement {
 
 if (!customElements.get("cop-monitor-card")) {
   customElements.define("cop-monitor-card", CopMonitorCard);
+}
+
+class CopMonitorCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { title: "Warmtepomp COP Monitor", prefix: "warmtepomp", ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+  }
+
+  _render() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => s.label || s.name;
+      this._form.addEventListener("value-changed", (ev) => {
+        this._config = ev.detail.value;
+        this.dispatchEvent(
+          new CustomEvent("config-changed", {
+            detail: { config: this._config },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      });
+      this.shadowRoot.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.data = this._config || {};
+    this._form.schema = [
+      { name: "title", label: "Titel", selector: { text: {} } },
+      { name: "prefix", label: "COP Monitor prefix (bijv. warmtepomp)", selector: { text: {} } },
+    ];
+  }
+}
+
+if (!customElements.get("cop-monitor-card-editor")) {
+  customElements.define("cop-monitor-card-editor", CopMonitorCardEditor);
 }
 
 window.customCards = window.customCards || [];
