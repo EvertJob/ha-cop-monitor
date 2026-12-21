@@ -1,0 +1,12 @@
+{
+  "domain": "cop_monitor",
+  "name": "COP Monitor",
+  "codeowners": ["@EvertJob"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/EvertJob/ha-cop-monitor",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/EvertJob/ha-cop-monitor/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

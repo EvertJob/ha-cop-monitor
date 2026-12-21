@@ -1,0 +1,67 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Warmtepomp toevoegen aan COP Monitor",
+        "description": "Koppel je warmtepomp-sensoren. Gevonden entiteiten zijn alvast voorgesteld.",
+        "data": {
+          "name": "Naam van de warmtepomp",
+          "power_entity": "Elektrisch vermogen compressor/unit (SEPEMO H2, W of kW)",
+          "buh_power_entity": "Elektrisch vermogen back-up heater / BUH (SEPEMO H3, optioneel)",
+          "aux_pump_power_entity": "Externe afgifte-/bufferpomp (SEPEMO H4, optioneel)",
+          "thermal_power_entity": "Thermisch vermogen / Heat yield (optioneel)",
+          "flow_entity": "Waterdebiet / Flow (optioneel, L/min of m³/h)",
+          "supply_temp_entity": "Aanvoertemperatuur (optioneel, °C)",
+          "return_temp_entity": "Retourtemperatuur (optioneel, °C)",
+          "mode_entity": "Bedrijfsmodus-sensor (optioneel)",
+          "defrost_entity": "Defrost-sensor (optioneel)",
+          "outside_temp_entity": "Buitentemperatuur (optioneel, °C)",
+          "price_entity": "Stroomprijs-sensor (optioneel, €/kWh)",
+          "min_power_w": "Minimale vermogensdrempel voor actieve COP (W)",
+          "max_cop": "Maximale realistische COP-grens",
+          "water_temp_compensation": "Automatische watertemperatuur-compensatie (ρ·cp)",
+          "fluid_heat_capacity": "Handmatige soortelijke-warmtefactor (bijv. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Maximale tijdstap voor kWh-integratie (seconden)",
+          "gas_price_per_m3": "Referentie-gasprijs voor besparingsberekening (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Vul een thermisch vermogen in, óf alle drie de velden voor Flow + Aanvoer + Retour."
+    },
+    "abort": {
+      "already_configured": "Deze warmtepomp is al geconfigureerd."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "COP Monitor-instellingen aanpassen",
+        "description": "Pas gekoppelde sensoren of drempelwaarden aan.",
+        "data": {
+          "name": "Naam van de warmtepomp",
+          "power_entity": "Elektrisch vermogen compressor/unit (SEPEMO H2, W of kW)",
+          "buh_power_entity": "Elektrisch vermogen back-up heater / BUH (SEPEMO H3, optioneel)",
+          "aux_pump_power_entity": "Externe afgifte-/bufferpomp (SEPEMO H4, optioneel)",
+          "thermal_power_entity": "Thermisch vermogen / Heat yield (optioneel)",
+          "flow_entity": "Waterdebiet / Flow (optioneel, L/min of m³/h)",
+          "supply_temp_entity": "Aanvoertemperatuur (optioneel, °C)",
+          "return_temp_entity": "Retourtemperatuur (optioneel, °C)",
+          "mode_entity": "Bedrijfsmodus-sensor (optioneel)",
+          "defrost_entity": "Defrost-sensor (optioneel)",
+          "outside_temp_entity": "Buitentemperatuur (optioneel, °C)",
+          "price_entity": "Stroomprijs-sensor (optioneel, €/kWh)",
+          "min_power_w": "Minimale vermogensdrempel voor actieve COP (W)",
+          "max_cop": "Maximale realistische COP-grens",
+          "water_temp_compensation": "Automatische watertemperatuur-compensatie (ρ·cp)",
+          "fluid_heat_capacity": "Handmatige soortelijke-warmtefactor (bijv. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Maximale tijdstap voor kWh-integratie (seconden)",
+          "gas_price_per_m3": "Referentie-gasprijs voor besparingsberekening (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Vul een thermisch vermogen in, óf alle drie de velden voor Flow + Aanvoer + Retour."
+    }
+  }
+}

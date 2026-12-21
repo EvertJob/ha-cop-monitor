@@ -1,0 +1,99 @@
+simulate_sample:
+  name: Simuleer COP-meting
+  description: >-
+    Simuleert een warmtepompmeting (dry-run) om Live COP, Dag-/Maand-COP,
+    Totaal SCOP en de kWh-tellers te testen zonder echte entiteiten aan te passen.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optioneel ID van de warmtepomp-configuratie (indien geen device_id is gekozen).
+      required: false
+      selector:
+        text:
+    device_id:
+      name: Warmtepomp-apparaat
+      description: Kies het COP Monitor-apparaat waarvoor je een meting wilt simuleren.
+      required: false
+      selector:
+        device:
+          integration: cop_monitor
+    power_w:
+      name: Elektrisch vermogen (W)
+      description: Gesimuleerd compressor-/unitvermogen in Watt.
+      required: true
+      example: 1200
+      selector:
+        number:
+          min: 0
+          max: 25000
+          step: 10
+          unit_of_measurement: W
+    buh_power_w:
+      name: BUH-vermogen (W)
+      description: Optioneel elektrisch vermogen van de back-up heater in Watt.
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 15000
+          step: 10
+          unit_of_measurement: W
+    thermal_power_w:
+      name: Thermisch vermogen (W)
+      description: Optioneel direct thermisch vermogen in Watt (laat leeg om Flow x Delta-T te gebruiken).
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 50000
+          step: 10
+          unit_of_measurement: W
+    flow_l_min:
+      name: Flow (L/min)
+      description: Gesimuleerd waterdebiet in L/min (voor Flow x Delta-T).
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          unit_of_measurement: L/min
+    supply_temp_c:
+      name: Aanvoertemperatuur (°C)
+      description: Gesimuleerde aanvoer-/vertrekkende watertemperatuur.
+      required: false
+      selector:
+        number:
+          min: -10
+          max: 85
+          step: 0.5
+          unit_of_measurement: °C
+    return_temp_c:
+      name: Retourtemperatuur (°C)
+      description: Gesimuleerde retour-/ingaande watertemperatuur.
+      required: false
+      selector:
+        number:
+          min: -10
+          max: 85
+          step: 0.5
+          unit_of_measurement: °C
+    duration_seconds:
+      name: Duur (seconden)
+      description: Tijdsduur waarover de gesimuleerde energie wordt geïntegreerd.
+      required: false
+      default: 300
+      selector:
+        number:
+          min: 10
+          max: 3600
+          step: 1
+          unit_of_measurement: s
+    mode:
+      name: Bedrijfsmodus
+      description: Optionele bedrijfsmodus (bijv. heating, dhw of defrost).
+      required: false
+      example: heating
+      selector:
+        text:
