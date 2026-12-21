@@ -1,5 +1,7 @@
 # COP Monitor for Home Assistant
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=EvertJob&repository=ha-cop-monitor&category=integration)
+
 Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant, gebouwd volgens het **SEPEMO-raamwerk (H2, H3, H4)** met nauwkeurige energie-integratie, defrost- en pendeldetectie, exergetisch rendement (Carnot) en automatische sensor-suggesties.
 
 ## Belangrijkste functies
