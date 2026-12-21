@@ -358,7 +358,7 @@
       const tRet = parseFloat(el.tRet.value) || 0;
       const tGoal = parseFloat(el.tGoal.value) || 0;
       const waterComp = el.waterComp.checked;
-      el.manualCapRow.style.display = waterComp ? "none" : "grid";
+      document.getElementById("manualCapRow").style.display = waterComp ? "none" : "grid";
       const manualCap = parseFloat(el.manualCap.value) || 1.163;
 
       const tAvg = (tSup + tRet) / 2;
