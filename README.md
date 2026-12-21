@@ -41,6 +41,18 @@ prefix: warmtepomp
 - **Dag-COP** (totaal & **SEPEMO H2** zonder BUH), **Verwarming vs. Tapwater**, **Maand-COP / Totaal SCOP**.
 - **Warmte / Stroom (kWh vandaag)**, **Kosten per kWh warmte & Besparing t.o.v. aardgas (€)** en **Compressorstarts / Defrost-cycli**.
 
+## Live Warmtepompschema (`custom:cop-monitor-flow-card`)
+
+Naast de COP-kaart wordt automatisch een **visueel installatieschema** meegeleverd met live stromende leidingen, temperaturen, pompstand, waterdruk, compressor-toerental, 3-wegklep (verwarming vs. tapwater) en DHW-boilertemperatuur:
+
+```yaml
+type: custom:cop-monitor-flow-card
+title: Warmtepomp Live Schema
+prefix: warmtepomp
+```
+
+*(Alle sensoren worden automatisch gedetecteerd, maar je kunt elk veld desgewenst handmatig overschrijven zoals `supply_temp_entity`, `return_temp_entity`, `flow_entity`, `tank_temp_entity`, `room_temp_entity`, `outside_temp_entity`, `pressure_entity`, `pump_level_entity`.)*
+
 ## Installatie via HACS
 
 1. Open **HACS → Integraties → ⋮ (menu rechtsboven) → Aangepaste repositories**.

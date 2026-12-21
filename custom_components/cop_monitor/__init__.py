@@ -361,23 +361,32 @@ def _resolve_coordinator(
 
 
 async def _async_register_card(hass: HomeAssistant) -> None:
-    """Register the bundled Lovelace card JS once."""
+    """Register the bundled Lovelace cards JS once."""
     if hass.data[DOMAIN].get("_card_registered"):
         return
-    card_path = Path(__file__).parent / "frontend" / "cop-monitor-card.js"
-    if not card_path.exists():
-        return
+    frontend_dir = Path(__file__).parent / "frontend"
+    cards = [
+        ("cop-monitor-card.js", "/cop_monitor/cop-monitor-card.js"),
+        ("cop-monitor-flow-card.js", "/cop_monitor/cop-monitor-flow-card.js"),
+    ]
     try:
         from homeassistant.components.frontend import add_extra_js_url
         from homeassistant.components.http import StaticPathConfig
 
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig("/cop_monitor/cop-monitor-card.js", str(card_path), False)]
-        )
-        add_extra_js_url(hass, "/cop_monitor/cop-monitor-card.js")
-        hass.data[DOMAIN]["_card_registered"] = True
+        static_paths = []
+        urls = []
+        for fname, url in cards:
+            fpath = frontend_dir / fname
+            if fpath.exists():
+                static_paths.append(StaticPathConfig(url, str(fpath), False))
+                urls.append(url)
+        if static_paths:
+            await hass.http.async_register_static_paths(static_paths)
+            for url in urls:
+                add_extra_js_url(hass, url)
+            hass.data[DOMAIN]["_card_registered"] = True
     except Exception as err:  # noqa: BLE001
-        _LOGGER.debug("Kon Lovelace-kaart niet automatisch registreren: %s", err)
+        _LOGGER.debug("Kon Lovelace-kaarten niet automatisch registreren: %s", err)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
