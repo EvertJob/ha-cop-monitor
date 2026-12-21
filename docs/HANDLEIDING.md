@@ -192,6 +192,8 @@ Alle 4 de kaarten worden automatisch geregistreerd via `add_extra_js_url(hass, f
 
 ## 6. Officiële berekeningen & formules
 
+> 🧮 **[Interactieve Rekenmachine openen](https://evertjob.github.io/ha-cop-monitor/)** — vul direct je eigen waarden in en bekijk live de ingevulde formules en uitkomsten.
+
 ### 6.1 Eenheidsnormalisatie
 
 ```math

@@ -64,6 +64,8 @@ grid_options:
 
 ## Alle rekensommen & formules
 
+> 🧮 **[Open de Interactieve Rekenmachine (live invullen & berekenen)](https://evertjob.github.io/ha-cop-monitor/)** — vul je eigen debiet, aanvoer/retour, vermogen en temperaturen in en zie direct elke formule met jouw getallen meerekenen.
+
 ### 1. Eenheidsnormalisatie
 
 ```math
