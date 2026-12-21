@@ -16,7 +16,30 @@ Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant, gebouwd
 - **Temperatuurgecompenseerde waterberekening:** Automatische correctie voor $\rho(T) \cdot c_p(T)$ bij Flow × $\Delta T$ (uit te schakelen voor glycolmengsels).
 - **Modus- & cyclusanalyse:** Aparte *Dag-COP Verwarming*, *Dag-COP Tapwater (DHW)*, *Defrost-verbruik & cycli*, *Compressorstarts & gem. run-duur* en *Exergetisch rendement (%) t.o.v. Carnot*.
 - **Energie-dashboard & kosten:** Cumulatieve `kWh`-sensoren (`total_increasing`), *Kosten per kWh warmte (€/kWh)* en *Besparing t.o.v. aardgas (€)*.
+- **Ingebouwde Lovelace-kaart:** `custom:cop-monitor-card` wordt automatisch geregistreerd (geen handmatige Lovelace-resource nodig).
 - **Dry-run testservice:** `cop_monitor.simulate_sample` om zonder draaiende warmtepomp te testen.
+
+## Dashboardkaart (`custom:cop-monitor-card`)
+
+![COP Monitor Card voorbeeld](assets/cop-monitor-card-preview.png)
+
+De kaart wordt automatisch geregistreerd zodra je de integratie toevoegt en Home Assistant herstart (ververs daarna je browser met `Ctrl+F5`).
+
+1. Open je dashboard en klik op **Bewerken → Kaart toevoegen → COP Monitor Card**.
+2. Of gebruik onderstaande YAML-configuratie:
+
+```yaml
+type: custom:cop-monitor-card
+title: Warmtepomp COP Monitor
+prefix: warmtepomp
+```
+
+*(Pas `prefix` aan als je bij het toevoegen een andere apparaatnaam hebt gekozen, bijv. `daikin_altherma` → `sensor.daikin_altherma_live_cop`.)*
+
+**Wat de kaart toont:**
+- **Live COP** (kleurgecodeerd) + **Warmte vs. Stroom** (inclusief eventueel BUH-vermogen), **ΔT**, **Buitentemperatuur** en **Exergetisch rendement (%) t.o.v. Carnot**.
+- **Dag-COP** (totaal & **SEPEMO H2** zonder BUH), **Verwarming vs. Tapwater**, **Maand-COP / Totaal SCOP**.
+- **Warmte / Stroom (kWh vandaag)**, **Kosten per kWh warmte & Besparing t.o.v. aardgas (€)** en **Compressorstarts / Defrost-cycli**.
 
 ## Installatie via HACS
 
