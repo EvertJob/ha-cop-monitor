@@ -383,7 +383,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         if static_paths:
             await hass.http.async_register_static_paths(static_paths)
             for url in urls:
-                add_extra_js_url(hass, url)
+                add_extra_js_url(hass, f"{url}?v=2.2.2")
             hass.data[DOMAIN]["_card_registered"] = True
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("Kon Lovelace-kaarten niet automatisch registreren: %s", err)
