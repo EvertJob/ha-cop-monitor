@@ -193,8 +193,10 @@ Alle 4 de kaarten worden automatisch geregistreerd via `add_extra_js_url(hass, f
 ## 6. Officiële berekeningen & formules
 
 ### 6.1 Eenheidsnormalisatie
-- `kW` → `W`: $P_{\text{W}} = P_{\text{kW}} \times 1000$
-- `m³/h` → `L/min`: $\dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}$
+
+```math
+P_{\text{W}} = P_{\text{kW}} \times 1000, \qquad \dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}
+```
 
 ### 6.2 Thermisch vermogen & watercompensatie
 
@@ -202,7 +204,11 @@ Alle 4 de kaarten worden automatisch geregistreerd via `add_extra_js_url(hass, f
 Q_{\text{W}} = \dot{V}_{\text{L/min}} \times 60 \times C_{\text{eff}} \times (T_{\text{aanvoer}} - T_{\text{retour}})
 ```
 
-Met `water_temp_compensation = true` op $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$ (begrensd op 0–90 °C):
+Met `water_temp_compensation = true` op de gemiddelde watertemperatuur (begrensd op 0–90 °C):
+
+```math
+T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}
+```
 
 ```math
 \rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2, \qquad c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2
@@ -224,7 +230,7 @@ Voor $0 < \Delta t \le \text{max-dt}$ (`dt_util.now()`, lokale tijd):
 Bij gaten groter dan `max_dt_seconds` (bijv. na herstart of sensoruitval) wordt het gat overgeslagen om spookverbruik te voorkomen.
 
 ### 6.4 Energy Integral (graadminuten)
-Tijdens actief verwarmen (`mode_class == "heating"` en $P_{\text{el}} \ge P_{\text{min}}$):
+Tijdens actief verwarmen (`mode_class == "heating"` en elektrisch vermogen $\ge$ `min_power_w`):
 
 ```math
 \text{EI}_{\text{nieuw}} = \text{clamp}\left(\text{EI}_{\text{oud}} + (T_{\text{aanvoer}} - T_{\text{doel}}) \cdot \frac{\Delta t}{60},\ -300,\ +300\right)\ \left[\text{°min}\right]
@@ -236,15 +242,19 @@ Wanneer de warmtepomp in rust/idle is, wordt de Energy Integral gereset naar `0 
 - **H2:** compressor/unit (`power_entity`)
 - **H3:** H2 + BUH (`buh_power_entity`)
 - **H4:** H3 + externe pompen (`aux_pump_power_entity`)
-- **Live COP:** $\text{COP}_{\text{live}} = \frac{Q_{\text{W}}}{P_{\text{el, totaal}}}$, mits niet in defrost, $P_{\text{el, totaal}} \ge P_{\text{min}}$ en $0{,}1 \le \text{COP}_{\text{live}} \le \text{max-cop}$.
-- **SCOP / SPF (Dag, Maand, Totaal, Seizoen):**
+- **Live COP** (mits niet in defrost, elektrisch vermogen $\ge$ `min_power_w` en `0.1 ≤ COP ≤ max_cop`):
 
 ```math
-\text{SCOP} = \frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}
+\text{COP}_{\text{live}} = \frac{Q_{\text{W}}}{P_{\text{el, totaal}}}
+```
+
+- **SCOP / SPF (Dag, Maand, Totaal, Seizoen) & SEER (bij actief koelen wanneer `T_aanvoer < T_retour`):**
+
+```math
+\text{SCOP} = \frac{\sum E_{\text{th, kWh}}}{\sum E_{\text{el, kWh}}}, \qquad \text{SEER} = \frac{\sum E_{\text{koel, th, kWh}}}{\sum E_{\text{koel, el, kWh}}}
 ```
 
 (altijd gewogen over de totale energie, nooit een ongewogen gemiddelde van losse COP-metingen).
-- **SEER:** bij actief koelen ($T_{\text{aanvoer}} < T_{\text{retour}}$ en `cooling`-modus) apart bijgehouden als $\frac{\sum E_{\text{koel, th}}}{\sum E_{\text{koel, el}}}$.
 
 ### 6.6 Carnot-COP & Exergetisch rendement
 
@@ -264,10 +274,10 @@ a = \frac{\sum (T_i - \bar{T})(Q_i - \bar{Q})}{\sum (T_i - \bar{T})^2}, \qquad b
 ```
 
 - **Warmteverlies bij `-10 °C`:** $Q_{\text{vraag}}(-10) = \max(0,\ -10a + b)$ in `kW`.
-- **Bivalentiepunt:** de laagste buitentemperatuur $T \in [-15, 14]$ °C waarvoor $Q_{\text{vraag}}(T) \le Q_{\text{max, ref}}(T)$ volgens `specs.py`.
+- **Bivalentiepunt:** de laagste buitentemperatuur $T \in [-15, 14]$ °C waarvoor de warmtevraag $\le$ het maximale fabrieksvermogen volgens `specs.py`.
 
 ### 6.8 Warmteverliescoëfficiënt (`W/K`)
-Tijdens actief verwarmen (niet-gesimuleerd) bij $\Delta T_{\text{binnen-buiten}} = T_{\text{kamer}} - T_{\text{buiten}} \ge 3{,}0$ K wordt tijdgewogen geïntegreerd over het stookseizoen:
+Tijdens actief verwarmen (niet-gesimuleerd) bij `T_kamer − T_buiten ≥ 3,0 K` wordt tijdgewogen geïntegreerd over het stookseizoen:
 
 ```math
 H_{\text{verlies}} = \frac{\sum (Q_{\text{W}} \cdot \Delta t)}{\sum ((T_{\text{kamer}} - T_{\text{buiten}}) \cdot \Delta t)}\ \left[\frac{\text{W}}{\text{K}}\right]
@@ -343,5 +353,5 @@ Bevat EN 14511/14825 W35-referentiepunten (`-10, -7, 2, 7, 12, 15 °C`) met nomi
 ## 8. Aandachtspunten, beperkingen & tips
 
 1. **Meetnauwkeurigheid:** Elektriciteit wordt bij voorkeur extern gemeten via een kWh-meter, warmte via ESPAltherma of een externe warmtemeter. Voor officiële ±2%-normnauwkeurigheid is een EN 1434 / MID klasse 2 ultrasone warmtemeter met Pt500-sensoren nodig.
-2. **Stooklijn-opbouw:** De grafiek vult zich automatisch zodra de warmtepomp actief verwarmt ($\ge \text{min\_power\_w}$, elke 3 min bij veranderende omstandigheden), of met terugwerkende kracht via `cop_monitor.backfill_history`.
+2. **Stooklijn-opbouw:** De grafiek vult zich automatisch zodra de warmtepomp actief verwarmt (vermogen $\ge$ `min_power_w`, elke 3 min bij veranderende omstandigheden), of met terugwerkende kracht via `cop_monitor.backfill_history`.
 3. **Energie-dashboard:** Gebruik `Dagelijks elektrisch verbruik` (`kWh`) alleen als los apparaat in het Home Assistant Energie-dashboard als je hoofdkWh-meter er nog niet in staat (anders dubbeltelling).

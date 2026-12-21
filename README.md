@@ -65,8 +65,10 @@ grid_options:
 ## Alle rekensommen & formules
 
 ### 1. Eenheidsnormalisatie
-- Vermogen: `kW` → `W`: $P_{\text{W}} = P_{\text{kW}} \times 1000$
-- Debiet: `m³/h` → `L/min`: $\dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}$
+
+```math
+P_{\text{W}} = P_{\text{kW}} \times 1000, \qquad \dot{V}_{\text{L/min}} = \frac{\dot{V}_{\text{m}^3/\text{h}} \times 1000}{60}
+```
 
 ### 2. Thermisch vermogen & temperatuurgecompenseerd water ($\rho \cdot c_p$)
 
@@ -74,7 +76,11 @@ grid_options:
 Q_{\text{W}} = \dot{V}_{\text{L/min}} \times 60 \times C_{\text{eff}} \times (T_{\text{aanvoer}} - T_{\text{retour}})
 ```
 
-Wanneer `water_temp_compensation = true` op $T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}$ (begrensd op 0–90 °C):
+Wanneer `water_temp_compensation = true` op de gemiddelde watertemperatuur (begrensd op 0–90 °C):
+
+```math
+T_{\text{gem}} = \frac{T_{\text{aanvoer}} + T_{\text{retour}}}{2}
+```
 
 ```math
 \rho(T) \approx 1{,}0001 - 4{,}5\cdot 10^{-5} T - 3{,}7\cdot 10^{-6} T^2, \qquad c_p(T) \approx 4{,}217 - 2{,}2\cdot 10^{-3} T + 2{,}8\cdot 10^{-5} T^2
@@ -95,7 +101,7 @@ Voor geldige intervallen $0 < \Delta t \le \text{max-dt}$ (standaard `600 s`):
 
 ### 4. SEPEMO H2 / H3 / H4, Live COP, SCOP & SEER
 - **H2:** compressor/unit (`power_entity`) · **H3:** H2 + BUH (`buh_power_entity`) · **H4:** H3 + externe pompen (`aux_pump_power_entity`)
-- **Live COP** (mits $P_{\text{el}} \ge P_{\text{min}}$, geen defrost en $0{,}1 \le \text{COP} \le \text{max-cop}$):
+- **Live COP** (mits elektrisch vermogen $\ge$ `min_power_w`, geen defrost en `0.1 ≤ COP ≤ max_cop`):
 
 ```math
 \text{COP}_{\text{live}} = \frac{Q_{\text{W}}}{P_{\text{el, totaal}}}
@@ -128,10 +134,10 @@ Q_{\text{vraag}}(T_{\text{buiten}}) = a \cdot T_{\text{buiten}} + b, \qquad a = 
 ```
 
 - **Warmteverlies bij `-10 °C`:** $Q_{\text{vraag}}(-10) = \max(0,\ -10a + b)$ `[kW]`
-- **Bivalentiepunt:** laagste $T \in [-15, 14]$ °C waarvoor $Q_{\text{vraag}}(T) \le Q_{\text{max, ref}}(T)$
+- **Bivalentiepunt:** laagste buitentemperatuur $T \in [-15, 14]$ °C waarvoor warmtevraag $\le$ max. fabrieksvermogen.
 
 ### 8. Warmteverliescoëfficiënt (`W/K`)
-Tijdgewogen gemiddelde tijdens actief verwarmen bij $T_{\text{kamer}} - T_{\text{buiten}} \ge 3{,}0$ K:
+Tijdgewogen gemiddelde tijdens actief verwarmen bij `T_kamer − T_buiten ≥ 3,0 K`:
 
 ```math
 H_{\text{verlies}} = \frac{\sum (Q_{\text{W}} \cdot \Delta t)}{\sum ((T_{\text{kamer}} - T_{\text{buiten}}) \cdot \Delta t)}\ \left[\frac{\text{W}}{\text{K}}\right], \qquad Q_{-10\text{ °C}} = \frac{H_{\text{verlies}} \times 30}{1000}\ [\text{kW}]
