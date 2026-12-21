@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import logging
+from pathlib import Path
 from typing import Callable
 
 import voluptuous as vol
@@ -359,9 +360,30 @@ def _resolve_coordinator(
     )
 
 
+async def _async_register_card(hass: HomeAssistant) -> None:
+    """Register the bundled Lovelace card JS once."""
+    if hass.data[DOMAIN].get("_card_registered"):
+        return
+    card_path = Path(__file__).parent / "frontend" / "cop-monitor-card.js"
+    if not card_path.exists():
+        return
+    try:
+        from homeassistant.components.frontend import add_extra_js_url
+        from homeassistant.components.http import StaticPathConfig
+
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig("/cop_monitor/cop-monitor-card.js", str(card_path), False)]
+        )
+        add_extra_js_url(hass, "/cop_monitor/cop-monitor-card.js")
+        hass.data[DOMAIN]["_card_registered"] = True
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("Kon Lovelace-kaart niet automatisch registreren: %s", err)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up COP Monitor from a config entry."""
     hass.data.setdefault(DOMAIN, {})
+    await _async_register_card(hass)
 
     coordinator = CopMonitorCoordinator(hass, entry)
     hass.data[DOMAIN][entry.entry_id] = coordinator
