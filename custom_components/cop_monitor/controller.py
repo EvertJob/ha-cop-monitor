@@ -153,10 +153,8 @@ class SmartControlController:
         # 4. Clean-hour filter for RFC-002 Autotuner (sampled per hour)
         day_str = now.strftime("%Y-%m-%d")
         hour_key = now.strftime("%Y-%m-%d-%H")
-        if self._last_autotuner_date and self._last_autotuner_date != day_str and now.hour == 0:
-            self.clean_hours_today = 0
-            self._room_errors_today.clear()
-            self._outside_window.clear()
+        if self._last_autotuner_date is None and now.hour >= 3:
+            self._last_autotuner_date = day_str
 
         if outside_temp_c is not None:
             self._outside_window.append(outside_temp_c)
