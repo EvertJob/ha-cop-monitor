@@ -1,3 +1,90 @@
+const CURVE_I18N = {
+  nl: {
+    default_title: "Warmtevraag versus buitentemperatuur",
+    samples: "meetpunten", bins: "temperatuurbins", heat_loss: "Warmteverlies -10 °C", bivalence: "Bivalentiepunt",
+    zoom_full: "Volledig (-10°..20°)", zoom_active: "Zoom actief bereik", season: "Stookseizoen",
+    leg_cop: "COP", leg_th: "Warmtevraag (kW)", leg_el: "Elektrisch (kW)", leg_room: "Binnentemp (°C)", leg_ref: "Fabrieksref. (W35)", leg_pts: "Meetpunten",
+    tip_out: "°C buiten", tip_ref: "Fabrieksref.", tip_th: "Warmtevraag", tip_el: "Elektrisch", tip_room: "Binnentemp",
+    silent_hdr: "Stille modus per buitentemperatuur (-8° t/m +18°):", off: "uit",
+    scop_h2: "SCOP · Verwarming (H2 zonder BUH)", scop_h3: "systeem incl. COP1/BUH (H3)", active_hrs: "actieve verwarmingsuren",
+    pct_elapsed: "% van het stookseizoen verstreken", net_heat: "Netto warmte", elec_heat: "Stroom verwarming", buh_heat: "COP1 bijverwarming (BUH)",
+    cmp_hdr: "Periode & Vergelijking met vorig jaar", p_season: "Stookseizoen", p_30d: "30 dagen", p_month: "Deze maand", p_year: "Dit jaar", p_custom: "Aangepast",
+    from: "Van", to: "t/m", no_prev: " (geen data van vorig jaar voor deze periode)", avg_cop: "Gem. COP", elec_use: "Stroomverbruik", heat_out: "Warmteopbrengst",
+    kwh_hdd: "kWh / Graaddag", last_yr: "Vorig jaar", out_avg: "Buiten gem", no_hist: "Geen historische statistieken gevonden voor deze periode.",
+    title_lbl: "Titel", prefix_lbl: "COP Monitor prefix (bijv. warmtepomp)",
+  },
+  en: {
+    default_title: "Heat demand vs. outside temperature",
+    samples: "samples", bins: "temp bins", heat_loss: "Heat loss -10 °C", bivalence: "Bivalence point",
+    zoom_full: "Full (-10°..20°)", zoom_active: "Zoom active range", season: "Heating season",
+    leg_cop: "COP", leg_th: "Heat demand (kW)", leg_el: "Electric (kW)", leg_room: "Room temp (°C)", leg_ref: "Factory ref. (W35)", leg_pts: "Samples",
+    tip_out: "°C outside", tip_ref: "Factory ref.", tip_th: "Heat demand", tip_el: "Electric", tip_room: "Room temp",
+    silent_hdr: "Silent mode by outside temperature (-8° to +18°):", off: "off",
+    scop_h2: "SCOP · Heating (H2 excl. BUH)", scop_h3: "system incl. COP1/BUH (H3)", active_hrs: "active heating hours",
+    pct_elapsed: "% of heating season elapsed", net_heat: "Net heat", elec_heat: "Heating electricity", buh_heat: "COP1 backup heater (BUH)",
+    cmp_hdr: "Period & Year-over-Year Comparison", p_season: "Season", p_30d: "30 days", p_month: "This month", p_year: "This year", p_custom: "Custom",
+    from: "From", to: "to", no_prev: " (no last-year data for this period)", avg_cop: "Avg. COP", elec_use: "Electricity", heat_out: "Heat output",
+    kwh_hdd: "kWh / Degree-day", last_yr: "Last year", out_avg: "Outside avg", no_hist: "No historical statistics found for this period.",
+    title_lbl: "Title", prefix_lbl: "COP Monitor prefix (e.g. warmtepomp)",
+  },
+  de: {
+    default_title: "Wärmebedarf vs. Außentemperatur",
+    samples: "Messpunkte", bins: "Temperaturbins", heat_loss: "Wärmeverlust -10 °C", bivalence: "Bivalenzpunkt",
+    zoom_full: "Voll (-10°..20°)", zoom_active: "Aktivbereich zoomen", season: "Heizsaison",
+    leg_cop: "COP", leg_th: "Wärmebedarf (kW)", leg_el: "Elektrisch (kW)", leg_room: "Raumtemp. (°C)", leg_ref: "Werksref. (W35)", leg_pts: "Messpunkte",
+    tip_out: "°C außen", tip_ref: "Werksref.", tip_th: "Wärmebedarf", tip_el: "Elektrisch", tip_room: "Raumtemp.",
+    silent_hdr: "Flüsterbetrieb nach Außentemperatur (-8° bis +18°):", off: "aus",
+    scop_h2: "SCOP · Heizen (H2 ohne BUH)", scop_h3: "System inkl. COP1/BUH (H3)", active_hrs: "aktive Heizstunden",
+    pct_elapsed: "% der Heizsaison vergangen", net_heat: "Netto-Wärme", elec_heat: "Strom Heizen", buh_heat: "COP1 Heizstab (BUH)",
+    cmp_hdr: "Zeitraum & Vorjahresvergleich", p_season: "Heizsaison", p_30d: "30 Tage", p_month: "Dieser Monat", p_year: "Dieses Jahr", p_custom: "Benutzerdef.",
+    from: "Von", to: "bis", no_prev: " (keine Vorjahresdaten für diesen Zeitraum)", avg_cop: "Ø COP", elec_use: "Stromverbrauch", heat_out: "Wärmeertrag",
+    kwh_hdd: "kWh / Heizgradtag", last_yr: "Vorjahr", out_avg: "Außen Ø", no_hist: "Keine historischen Statistiken für diesen Zeitraum gefunden.",
+    title_lbl: "Titel", prefix_lbl: "COP Monitor Präfix (z. B. warmtepomp)",
+  },
+  fr: {
+    default_title: "Besoin de chaleur vs température extérieure",
+    samples: "mesures", bins: "tranches temp.", heat_loss: "Déperdition -10 °C", bivalence: "Point de bivalence",
+    zoom_full: "Complet (-10°..20°)", zoom_active: "Zoom plage active", season: "Saison de chauffe",
+    leg_cop: "COP", leg_th: "Chaleur (kW)", leg_el: "Électrique (kW)", leg_room: "Temp. int. (°C)", leg_ref: "Réf. usine (W35)", leg_pts: "Mesures",
+    tip_out: "°C ext.", tip_ref: "Réf. usine", tip_th: "Chaleur", tip_el: "Électrique", tip_room: "Temp. int.",
+    silent_hdr: "Mode silencieux par temp. extérieure (-8° à +18°) :", off: "arrêt",
+    scop_h2: "SCOP · Chauffage (H2 hors BUH)", scop_h3: "système incl. COP1/BUH (H3)", active_hrs: "heures actives",
+    pct_elapsed: "% de la saison écoulée", net_heat: "Chaleur nette", elec_heat: "Élec. chauffage", buh_heat: "Appoint COP1 (BUH)",
+    cmp_hdr: "Période & Comparaison annuelle", p_season: "Saison", p_30d: "30 jours", p_month: "Ce mois", p_year: "Cette année", p_custom: "Personnalisé",
+    from: "Du", to: "au", no_prev: " (pas de données N-1 pour cette période)", avg_cop: "COP moy.", elec_use: "Électricité", heat_out: "Chaleur produite",
+    kwh_hdd: "kWh / DJU", last_yr: "An dernier", out_avg: "Ext. moy.", no_hist: "Aucune statistique historique trouvée pour cette période.",
+    title_lbl: "Titre", prefix_lbl: "Préfixe COP Monitor (ex. warmtepomp)",
+  },
+  es: {
+    default_title: "Demanda térmica vs. temperatura exterior",
+    samples: "muestras", bins: "intervalos temp.", heat_loss: "Pérdida -10 °C", bivalence: "Punto bivalencia",
+    zoom_full: "Completo (-10°..20°)", zoom_active: "Zoom rango activo", season: "Temporada",
+    leg_cop: "COP", leg_th: "Demanda (kW)", leg_el: "Eléctrica (kW)", leg_room: "Temp. int. (°C)", leg_ref: "Ref. fábrica (W35)", leg_pts: "Muestras",
+    tip_out: "°C ext.", tip_ref: "Ref. fábrica", tip_th: "Demanda", tip_el: "Eléctrica", tip_room: "Temp. int.",
+    silent_hdr: "Modo silencioso por temp. exterior (-8° a +18°):", off: "no",
+    scop_h2: "SCOP · Calefacción (H2 sin BUH)", scop_h3: "sistema incl. COP1/BUH (H3)", active_hrs: "horas activas",
+    pct_elapsed: "% de temporada transcurrida", net_heat: "Calor neto", elec_heat: "Consumo calef.", buh_heat: "Apoyo COP1 (BUH)",
+    cmp_hdr: "Periodo y Comparación anual", p_season: "Temporada", p_30d: "30 días", p_month: "Este mes", p_year: "Este año", p_custom: "Personalizado",
+    from: "Desde", to: "hasta", no_prev: " (sin datos del año anterior)", avg_cop: "COP med.", elec_use: "Consumo eléc.", heat_out: "Calor generado",
+    kwh_hdd: "kWh / Grado-día", last_yr: "Año ant.", out_avg: "Ext. med.", no_hist: "No se encontraron estadísticas históricas para este periodo.",
+    title_lbl: "Título", prefix_lbl: "Prefijo COP Monitor (ej. warmtepomp)",
+  },
+  pl: {
+    default_title: "Zapotrzebowanie na ciepło vs temp. zewnętrzna",
+    samples: "próbek", bins: "przedziały temp.", heat_loss: "Strata ciepła -10 °C", bivalence: "Punkt biwalentny",
+    zoom_full: "Pełny (-10°..20°)", zoom_active: "Powiększ zakres", season: "Sezon grzewczy",
+    leg_cop: "COP", leg_th: "Ciepło (kW)", leg_el: "Prąd (kW)", leg_room: "Temp. wew. (°C)", leg_ref: "Ref. prod. (W35)", leg_pts: "Próbki",
+    tip_out: "°C zew.", tip_ref: "Ref. prod.", tip_th: "Ciepło", tip_el: "Prąd", tip_room: "Temp. wew.",
+    silent_hdr: "Tryb cichy wg temp. zewnętrznej (-8° do +18°):", off: "wył.",
+    scop_h2: "SCOP · Ogrzewanie (H2 bez BUH)", scop_h3: "system z COP1/BUH (H3)", active_hrs: "godzin pracy",
+    pct_elapsed: "% sezonu grzewczego", net_heat: "Ciepło netto", elec_heat: "Prąd ogrzewania", buh_heat: "Grzałka COP1 (BUH)",
+    cmp_hdr: "Okres i Porównanie rok do roku", p_season: "Sezon", p_30d: "30 dni", p_month: "Ten miesiąc", p_year: "Ten rok", p_custom: "Własny",
+    from: "Od", to: "do", no_prev: " (brak danych z ubiegłego roku)", avg_cop: "Śr. COP", elec_use: "Zużycie prądu", heat_out: "Uzysk ciepła",
+    kwh_hdd: "kWh / Stopniodzień", last_yr: "Ub. rok", out_avg: "Śr. zew.", no_hist: "Brak danych historycznych dla tego okresu.",
+    title_lbl: "Tytuł", prefix_lbl: "Prefiks COP Monitor (np. warmtepomp)",
+  },
+};
+
 class CopMonitorCurveCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement("cop-monitor-curve-card-editor");
@@ -15,7 +102,7 @@ class CopMonitorCurveCard extends HTMLElement {
 
   setConfig(config) {
     this._config = {
-      title: "Warmtevraag versus buitentemperatuur",
+      title: "",
       prefix: "warmtepomp",
       ...config,
     };
@@ -85,6 +172,11 @@ class CopMonitorCurveCard extends HTMLElement {
       this._periodData = null;
     }
     if (renderAfter) this._render();
+  }
+
+  _t(key) {
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    return (CURVE_I18N[lang] || CURVE_I18N.en)[key] || CURVE_I18N.en[key] || key;
   }
 
   _niceStep(maxVal, ticks = 5) {
@@ -235,13 +327,13 @@ class CopMonitorCurveCard extends HTMLElement {
 
     const refVal = this._interpolateRef((this._data && this._data.reference_curve) || [], b.temp);
     const rows = [
-      `<div class="tip-head">${b.temp} °C buiten <span>(${b.count}×)</span></div>`,
+      `<div class="tip-head">${b.temp} ${this._t("tip_out")} <span>(${b.count}×)</span></div>`,
     ];
     if (v.cop && b.cop != null) rows.push(`<div><i style="background:#3b82f6"></i>COP: <b>${b.cop.toFixed(2)}</b></div>`);
-    if (v.ref && refVal != null) rows.push(`<div><i style="background:#60a5fa"></i>Fabrieksref.: <b>${refVal.toFixed(2)}</b></div>`);
-    if (v.thermal && b.thermal_kw != null) rows.push(`<div><i style="background:#e67e22"></i>Warmtevraag: <b>${b.thermal_kw.toFixed(2)} kW</b></div>`);
-    if (v.electric && b.total_kw != null) rows.push(`<div><i style="background:#8b5cf6"></i>Elektrisch: <b>${b.total_kw.toFixed(2)} kW</b></div>`);
-    if (v.room && b.room_temp != null) rows.push(`<div><i style="background:#eab308"></i>Binnentemp: <b>${b.room_temp.toFixed(1)} °C</b></div>`);
+    if (v.ref && refVal != null) rows.push(`<div><i style="background:#60a5fa"></i>${this._t("tip_ref")}: <b>${refVal.toFixed(2)}</b></div>`);
+    if (v.thermal && b.thermal_kw != null) rows.push(`<div><i style="background:#e67e22"></i>${this._t("tip_th")}: <b>${b.thermal_kw.toFixed(2)} kW</b></div>`);
+    if (v.electric && b.total_kw != null) rows.push(`<div><i style="background:#8b5cf6"></i>${this._t("tip_el")}: <b>${b.total_kw.toFixed(2)} kW</b></div>`);
+    if (v.room && b.room_temp != null) rows.push(`<div><i style="background:#eab308"></i>${this._t("tip_room")}: <b>${b.room_temp.toFixed(1)} °C</b></div>`);
 
     tip.innerHTML = rows.join("");
     tip.style.display = "block";
@@ -415,7 +507,7 @@ class CopMonitorCurveCard extends HTMLElement {
     const silentCells = [];
     for (let t = -8; t <= 18; t += 2) {
       const b = binMap[t] || binMap[t + 1];
-      const lbl = !b ? "—" : b.silent_pct > 25 ? `${b.silent_pct}%` : "uit";
+      const lbl = !b ? "—" : b.silent_pct > 25 ? `${b.silent_pct}%` : this._t("off");
       const cls = b && b.silent_pct > 25 ? "on" : "";
       silentCells.push(`<span class="scell ${cls}">${lbl}</span>`);
     }
@@ -479,22 +571,22 @@ class CopMonitorCurveCard extends HTMLElement {
       <ha-card>
         <div class="top">
           <div>
-            <div class="title">${this._config.title}</div>
-            <div class="sub">${samples.length} meetpunten · ${bins.length} temperatuurbins${reg.heat_loss_minus10_kw != null ? ` · Warmteverlies -10 °C: ${reg.heat_loss_minus10_kw} kW` : ""}${reg.bivalence_temp_c != null ? ` · Bivalentiepunt: ${reg.bivalence_temp_c} °C` : ""}</div>
+            <div class="title">${this._config.title || this._t("default_title")}</div>
+            <div class="sub">${samples.length} ${this._t("samples")} · ${bins.length} ${this._t("bins")}${reg.heat_loss_minus10_kw != null ? ` · ${this._t("heat_loss")}: ${reg.heat_loss_minus10_kw} kW` : ""}${reg.bivalence_temp_c != null ? ` · ${this._t("bivalence")}: ${reg.bivalence_temp_c} °C` : ""}</div>
           </div>
           <div class="top-right">
-            <button type="button" class="zoom-btn">${this._zoomActive ? "Volledig (-10°..20°)" : "Zoom actief bereik"}</button>
-            <span class="badge">${season.label || "Stookseizoen"}</span>
+            <button type="button" class="zoom-btn">${this._zoomActive ? this._t("zoom_full") : this._t("zoom_active")}</button>
+            <span class="badge">${season.label || this._t("season")}</span>
           </div>
         </div>
 
         <div class="legend">
-          ${leg("cop", "#3b82f6", "COP")}
-          ${leg("thermal", "#e67e22", "Warmtevraag (kW)")}
-          ${leg("electric", "#8b5cf6", "Elektrisch (kW)")}
-          ${leg("room", "#eab308", "Binnentemp (°C)")}
-          ${leg("ref", "#60a5fa", "Fabrieksref. (W35)")}
-          ${leg("scatter", "#10b981", "Meetpunten")}
+          ${leg("cop", "#3b82f6", this._t("leg_cop"))}
+          ${leg("thermal", "#e67e22", this._t("leg_th"))}
+          ${leg("electric", "#8b5cf6", this._t("leg_el"))}
+          ${leg("room", "#eab308", this._t("leg_room"))}
+          ${leg("ref", "#60a5fa", this._t("leg_ref"))}
+          ${leg("scatter", "#10b981", this._t("leg_pts"))}
         </div>
 
         <div class="chart-wrap">
@@ -531,26 +623,26 @@ class CopMonitorCurveCard extends HTMLElement {
           </svg>
         </div>
 
-        <div class="sub" style="margin-left:42px; margin-bottom:2px">Stille modus per buitentemperatuur (-8° t/m +18°):</div>
+        <div class="sub" style="margin-left:42px; margin-bottom:2px">${this._t("silent_hdr")}</div>
         <div class="silent-bar">${silentCells.join("")}</div>
 
         <div class="season-box">
           <div class="season-top">
             <div>
-              <div class="sub">SCOP · Verwarming (H2 zonder BUH)</div>
+              <div class="sub">${this._t("scop_h2")}</div>
               <div class="scop-big">${scopH2}</div>
-              <div class="scop-h3">${scopH3} <span class="sub">systeem incl. COP1/BUH (H3)</span></div>
-              <div class="sub">${season.active_hours ?? 0} actieve verwarmingsuren</div>
+              <div class="scop-h3">${scopH3} <span class="sub">${this._t("scop_h3")}</span></div>
+              <div class="sub">${season.active_hours ?? 0} ${this._t("active_hrs")}</div>
             </div>
             <div>
-              <div class="sub">${season.pct_elapsed ?? 0}% van het stookseizoen verstreken</div>
+              <div class="sub">${season.pct_elapsed ?? 0}${this._t("pct_elapsed")}</div>
               <div class="prog-track"><div class="prog-fill"></div></div>
             </div>
           </div>
           <div class="kpis">
-            <div><div class="kpi-v">${season.net_heat_kwh ?? 0} kWh</div><div class="kpi-l">Netto warmte</div></div>
-            <div><div class="kpi-v">${season.elec_kwh ?? 0} kWh</div><div class="kpi-l">Stroom verwarming</div></div>
-            <div><div class="kpi-v" style="color:#a78bfa">${season.buh_kwh ?? 0} kWh</div><div class="kpi-l">COP1 bijverwarming (BUH)</div></div>
+            <div><div class="kpi-v">${season.net_heat_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("net_heat")}</div></div>
+            <div><div class="kpi-v">${season.elec_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("elec_heat")}</div></div>
+            <div><div class="kpi-v" style="color:#a78bfa">${season.buh_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("buh_heat")}</div></div>
           </div>
         </div>
 
@@ -579,48 +671,48 @@ class CopMonitorCurveCard extends HTMLElement {
     };
 
     const customDates = this._period === "custom"
-      ? `<div class="p-dates">Van <input type="date" class="p-start" value="${this._customStart}"/> t/m <input type="date" class="p-end" value="${this._customEnd}"/></div>`
+      ? `<div class="p-dates">${this._t("from")} <input type="date" class="p-start" value="${this._customStart}"/> ${this._t("to")} <input type="date" class="p-end" value="${this._customEnd}"/></div>`
       : "";
 
     return `
       <div class="cmp-box">
         <div class="cmp-head">
-          <div class="sub" style="font-weight:600">Periode & Vergelijking met vorig jaar</div>
+          <div class="sub" style="font-weight:600">${this._t("cmp_hdr")}</div>
           <div class="p-tabs">
-            ${pBtn("season", "Stookseizoen")}
-            ${pBtn("30d", "30 dagen")}
-            ${pBtn("month", "Deze maand")}
-            ${pBtn("year", "Dit jaar")}
-            ${pBtn("custom", "Aangepast")}
+            ${pBtn("season", this._t("p_season"))}
+            ${pBtn("30d", this._t("p_30d"))}
+            ${pBtn("month", this._t("p_month"))}
+            ${pBtn("year", this._t("p_year"))}
+            ${pBtn("custom", this._t("p_custom"))}
           </div>
         </div>
         ${customDates}
         ${
           cur.has_data
-            ? `<div class="sub" style="margin-bottom:6px">${cur.label}${prev.has_data ? ` vs. ${prev.label}` : " (geen data van vorig jaar voor deze periode)"}</div>
+            ? `<div class="sub" style="margin-bottom:6px">${cur.label}${prev.has_data ? ` vs. ${prev.label}` : this._t("no_prev")}</div>
                <div class="cmp-grid">
                  <div class="cmp-card">
-                   <div class="kpi-l">Gem. COP</div>
+                   <div class="kpi-l">${this._t("avg_cop")}</div>
                    <div class="cmp-val">${cur.cop != null ? cur.cop.toFixed(2) : "—"}</div>
-                   <div class="cmp-yoy">${prev.has_data && prev.cop != null ? `Vorig jaar: ${prev.cop.toFixed(2)} (${fmtDelta(diff.cop_diff, "", true)})` : "—"}</div>
+                   <div class="cmp-yoy">${prev.has_data && prev.cop != null ? `${this._t("last_yr")}: ${prev.cop.toFixed(2)} (${fmtDelta(diff.cop_diff, "", true)})` : "—"}</div>
                  </div>
                  <div class="cmp-card">
-                   <div class="kpi-l">Stroomverbruik</div>
+                   <div class="kpi-l">${this._t("elec_use")}</div>
                    <div class="cmp-val">${cur.elec_kwh} kWh</div>
-                   <div class="cmp-yoy">${prev.has_data ? `Vorig jaar: ${prev.elec_kwh} kWh (${fmtDelta(diff.elec_pct, "%", false)})` : "—"}</div>
+                   <div class="cmp-yoy">${prev.has_data ? `${this._t("last_yr")}: ${prev.elec_kwh} kWh (${fmtDelta(diff.elec_pct, "%", false)})` : "—"}</div>
                  </div>
                  <div class="cmp-card">
-                   <div class="kpi-l">Warmteopbrengst</div>
+                   <div class="kpi-l">${this._t("heat_out")}</div>
                    <div class="cmp-val">${cur.thermal_kwh} kWh</div>
-                   <div class="cmp-yoy">${prev.has_data ? `Vorig jaar: ${prev.thermal_kwh} kWh (${fmtDelta(diff.thermal_pct, "%", true)})` : "—"}</div>
+                   <div class="cmp-yoy">${prev.has_data ? `${this._t("last_yr")}: ${prev.thermal_kwh} kWh (${fmtDelta(diff.thermal_pct, "%", true)})` : "—"}</div>
                  </div>
                  <div class="cmp-card">
-                   <div class="kpi-l">kWh / Graaddag</div>
+                   <div class="kpi-l">${this._t("kwh_hdd")}</div>
                    <div class="cmp-val">${cur.kwh_per_hdd != null ? cur.kwh_per_hdd.toFixed(3) : "—"}</div>
-                   <div class="cmp-yoy">${prev.has_data && prev.kwh_per_hdd != null ? `Vorig jaar: ${prev.kwh_per_hdd.toFixed(3)} (${fmtDelta(diff.kwh_per_hdd_pct, "%", false)})` : `Buiten gem: ${cur.avg_outside_temp_c ?? "—"} °C`}</div>
+                   <div class="cmp-yoy">${prev.has_data && prev.kwh_per_hdd != null ? `${this._t("last_yr")}: ${prev.kwh_per_hdd.toFixed(3)} (${fmtDelta(diff.kwh_per_hdd_pct, "%", false)})` : `${this._t("out_avg")}: ${cur.avg_outside_temp_c ?? "—"} °C`}</div>
                  </div>
                </div>`
-            : `<div class="sub">Geen historische statistieken gevonden voor deze periode.</div>`
+            : `<div class="sub">${this._t("no_hist")}</div>`
         }
       </div>
     `;
@@ -633,15 +725,18 @@ if (!customElements.get("cop-monitor-curve-card")) {
 
 class CopMonitorCurveCardEditor extends HTMLElement {
   setConfig(config) {
-    this._config = { title: "Warmtevraag versus buitentemperatuur", prefix: "warmtepomp", ...config };
+    this._config = { title: "", prefix: "warmtepomp", ...config };
     this._render();
   }
   set hass(hass) {
     this._hass = hass;
     if (this._form) this._form.hass = hass;
+    this._render();
   }
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    const tr = CURVE_I18N[lang] || CURVE_I18N.en;
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => s.label || s.name;
@@ -654,8 +749,8 @@ class CopMonitorCurveCardEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.data = this._config || {};
     this._form.schema = [
-      { name: "title", label: "Titel", selector: { text: {} } },
-      { name: "prefix", label: "COP Monitor prefix (bijv. warmtepomp)", selector: { text: {} } },
+      { name: "title", label: tr.title_lbl, selector: { text: {} } },
+      { name: "prefix", label: tr.prefix_lbl, selector: { text: {} } },
     ];
   }
 }

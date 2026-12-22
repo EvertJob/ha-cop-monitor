@@ -1,3 +1,60 @@
+const BANNER_I18N = {
+  nl: {
+    status: "Bedrijfsstatus", active: "Compressor actief", idle: "In rust",
+    defrost: "Ontdooien", standby: "Stand-by", heating: "Verwarmen", dhw: "Tapwater", cooling: "Koelen", running: "Actief",
+    unchanged: "Ongewijzigd sinds", hour_short: "u",
+    power_in: "Opname", elec_live: "Elektrisch actueel", in_today: "Opname vandaag", elec: "Elektrisch",
+    power_out: "Afgifte", therm_live: "Thermisch actueel", out_today: "Afgifte vandaag", therm: "Thermisch",
+    cop_live: "COP Actueel", out_over_in: "Afgifte / opname", cop_today: "COP Vandaag",
+    goal: "Doel", outside: "Buiten", scop: "SCOP", prefix_lbl: "COP Monitor prefix (bijv. warmtepomp)",
+  },
+  en: {
+    status: "Operating status", active: "Compressor active", idle: "Idle",
+    defrost: "Defrost", standby: "Standby", heating: "Heating", dhw: "DHW", cooling: "Cooling", running: "Active",
+    unchanged: "Unchanged for", hour_short: "h",
+    power_in: "Input", elec_live: "Live electric", in_today: "Input today", elec: "Electric",
+    power_out: "Output", therm_live: "Live thermal", out_today: "Output today", therm: "Thermal",
+    cop_live: "Live COP", out_over_in: "Output / input", cop_today: "Today COP",
+    goal: "Target", outside: "Outside", scop: "SCOP", prefix_lbl: "COP Monitor prefix (e.g. warmtepomp)",
+  },
+  de: {
+    status: "Betriebsstatus", active: "Kompressor aktiv", idle: "Ruhezustand",
+    defrost: "Abtauen", standby: "Stand-by", heating: "Heizen", dhw: "Warmwasser", cooling: "Kühlen", running: "Aktiv",
+    unchanged: "Unverändert seit", hour_short: "Std",
+    power_in: "Aufnahme", elec_live: "Elektrisch aktuell", in_today: "Aufnahme heute", elec: "Elektrisch",
+    power_out: "Abgabe", therm_live: "Thermisch aktuell", out_today: "Abgabe heute", therm: "Thermisch",
+    cop_live: "COP Aktuell", out_over_in: "Abgabe / Aufnahme", cop_today: "COP Heute",
+    goal: "Ziel", outside: "Außen", scop: "SCOP", prefix_lbl: "COP Monitor Präfix (z. B. warmtepomp)",
+  },
+  fr: {
+    status: "État de fonctionnement", active: "Compresseur actif", idle: "En veille",
+    defrost: "Dégivrage", standby: "Veille", heating: "Chauffage", dhw: "ECS", cooling: "Refroidissement", running: "Actif",
+    unchanged: "Inchangé depuis", hour_short: "h",
+    power_in: "Consommation", elec_live: "Électrique actuel", in_today: "Conso. aujourd'hui", elec: "Électrique",
+    power_out: "Production", therm_live: "Thermique actuel", out_today: "Prod. aujourd'hui", therm: "Thermique",
+    cop_live: "COP Actuel", out_over_in: "Production / conso.", cop_today: "COP Aujourd'hui",
+    goal: "Cible", outside: "Extérieur", scop: "SCOP", prefix_lbl: "Préfixe COP Monitor (ex. warmtepomp)",
+  },
+  es: {
+    status: "Estado operativo", active: "Compresor activo", idle: "En reposo",
+    defrost: "Desescarche", standby: "Stand-by", heating: "Calefacción", dhw: "ACS", cooling: "Refrigeración", running: "Activo",
+    unchanged: "Sin cambios desde", hour_short: "h",
+    power_in: "Consumo", elec_live: "Eléctrico actual", in_today: "Consumo hoy", elec: "Eléctrico",
+    power_out: "Producción", therm_live: "Térmico actual", out_today: "Producción hoy", therm: "Térmico",
+    cop_live: "COP Actual", out_over_in: "Producción / consumo", cop_today: "COP Hoy",
+    goal: "Objetivo", outside: "Exterior", scop: "SCOP", prefix_lbl: "Prefijo COP Monitor (ej. warmtepomp)",
+  },
+  pl: {
+    status: "Stan pracy", active: "Sprężarka aktywna", idle: "Spoczynek",
+    defrost: "Odszranianie", standby: "Czuwanie", heating: "Ogrzewanie", dhw: "CWU", cooling: "Chłodzenie", running: "Aktywna",
+    unchanged: "Bez zmian od", hour_short: "godz.",
+    power_in: "Pobór", elec_live: "Elektryczna teraz", in_today: "Pobór dziś", elec: "Elektryczna",
+    power_out: "Oddawanie", therm_live: "Cieplna teraz", out_today: "Oddawanie dziś", therm: "Cieplna",
+    cop_live: "COP Teraz", out_over_in: "Ciepło / prąd", cop_today: "COP Dziś",
+    goal: "Cel", outside: "Zewnątrz", scop: "SCOP", prefix_lbl: "Prefiks COP Monitor (np. warmtepomp)",
+  },
+};
+
 class CopMonitorBannerCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement("cop-monitor-banner-card-editor");
@@ -24,6 +81,11 @@ class CopMonitorBannerCard extends HTMLElement {
     this._render();
   }
 
+  _t(key) {
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    return (BANNER_I18N[lang] || BANNER_I18N.en)[key] || BANNER_I18N.en[key] || key;
+  }
+
   _ent(suffix) {
     return this._hass?.states?.[`sensor.${this._config.prefix}_${suffix}`];
   }
@@ -38,19 +100,19 @@ class CopMonitorBannerCard extends HTMLElement {
   _sinceText(iso) {
     if (!iso) return "";
     const diffMin = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    if (diffMin < 60) return `Ongewijzigd sinds ${diffMin} min`;
+    if (diffMin < 60) return `${this._t("unchanged")} ${diffMin} min`;
     const h = Math.floor(diffMin / 60);
     const m = diffMin % 60;
-    return `Ongewijzigd sinds ${h}u ${m}m`;
+    return `${this._t("unchanged")} ${h}${this._t("hour_short")} ${m}m`;
   }
 
   _modeLabel(modeClass, isRunning) {
-    if (modeClass === "defrost") return "Ontdooien";
-    if (!isRunning) return "Stand-by";
-    if (modeClass === "heating") return "Verwarmen";
-    if (modeClass === "dhw") return "Tapwater";
-    if (modeClass === "cooling") return "Koelen";
-    return "Actief";
+    if (modeClass === "defrost") return this._t("defrost");
+    if (!isRunning) return this._t("standby");
+    if (modeClass === "heating") return this._t("heating");
+    if (modeClass === "dhw") return this._t("dhw");
+    if (modeClass === "cooling") return this._t("cooling");
+    return this._t("running");
   }
 
   _render() {
@@ -148,9 +210,9 @@ class CopMonitorBannerCard extends HTMLElement {
         <div class="wrap">
           <div class="col">
             <div>
-              <div class="cap">Bedrijfsstatus</div>
+              <div class="cap">${this._t("status")}</div>
               <div class="status-main">${modeLabel}</div>
-              <div class="sub">${isRunning ? "Compressor actief" : "In rust"}</div>
+              <div class="sub">${isRunning ? this._t("active") : this._t("idle")}</div>
               <div class="sub">${since}</div>
             </div>
             <div class="integral">ENERGY INTEGRAL <span>${Math.round(Number(integral) || 0)} °min</span></div>
@@ -158,44 +220,44 @@ class CopMonitorBannerCard extends HTMLElement {
 
           <div class="col">
             <div>
-              <div class="cap">Opname</div>
+              <div class="cap">${this._t("power_in")}</div>
               <div class="metric-val">${elecW}<small>W</small></div>
-              <div class="sub">Elektrisch actueel</div>
+              <div class="sub">${this._t("elec_live")}</div>
             </div>
             <div>
-              <div class="cap">Opname vandaag</div>
+              <div class="cap">${this._t("in_today")}</div>
               <div class="metric-val">${elecKwh}<small>kWh</small></div>
-              <div class="sub">Elektrisch</div>
+              <div class="sub">${this._t("elec")}</div>
             </div>
           </div>
 
           <div class="col">
             <div>
-              <div class="cap">Afgifte</div>
+              <div class="cap">${this._t("power_out")}</div>
               <div class="metric-val">${thermalW}<small>W</small></div>
-              <div class="sub">Thermisch actueel</div>
+              <div class="sub">${this._t("therm_live")}</div>
             </div>
             <div>
-              <div class="cap">Afgifte vandaag</div>
+              <div class="cap">${this._t("out_today")}</div>
               <div class="metric-val">${thermalKwh}<small>kWh</small></div>
-              <div class="sub">Thermisch</div>
+              <div class="sub">${this._t("therm")}</div>
             </div>
           </div>
 
           <div class="col">
             <div>
-              <div class="cap">COP Actueel</div>
+              <div class="cap">${this._t("cop_live")}</div>
               <div class="metric-val">${liveCop}</div>
-              <div class="sub">Afgifte / opname</div>
+              <div class="sub">${this._t("out_over_in")}</div>
             </div>
             <div class="cop-pair">
               <div>
-                <div class="cap">COP Vandaag</div>
+                <div class="cap">${this._t("cop_today")}</div>
                 <div class="metric-val">${dagCop}</div>
-                <div class="sub">Doel ${roomSet} · Buiten ${outsideT}</div>
+                <div class="sub">${this._t("goal")} ${roomSet} · ${this._t("outside")} ${outsideT}</div>
               </div>
               <div>
-                <div class="cap">SCOP</div>
+                <div class="cap">${this._t("scop")}</div>
                 <div class="metric-val">${scop}</div>
               </div>
             </div>
@@ -218,9 +280,12 @@ class CopMonitorBannerCardEditor extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (this._form) this._form.hass = hass;
+    this._render();
   }
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    const tr = BANNER_I18N[lang] || BANNER_I18N.en;
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => s.label || s.name;
@@ -233,7 +298,7 @@ class CopMonitorBannerCardEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.data = this._config || {};
     this._form.schema = [
-      { name: "prefix", label: "COP Monitor prefix (bijv. warmtepomp)", selector: { text: {} } },
+      { name: "prefix", label: tr.prefix_lbl, selector: { text: {} } },
     ];
   }
 }
@@ -247,6 +312,6 @@ if (!window.customCards.some((c) => c.type === "cop-monitor-banner-card")) {
     type: "cop-monitor-banner-card",
     name: "COP Monitor Status Banner",
     preview: true,
-    description: "Brede status-banner met bedrijfsstatus, Energy Integral (°min), opname, afgifte en SCOP.",
+    description: "Status banner with operating mode, Energy Integral (°min), power, yield and SCOP.",
   });
 }

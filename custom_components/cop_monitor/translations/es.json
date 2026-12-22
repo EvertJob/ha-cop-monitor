@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Añadir bomba de calor a COP Monitor",
+        "description": "Vincula los sensores de tu bomba de calor. Las entidades detectadas se preseleccionan automáticamente.",
+        "data": {
+          "name": "Nombre de la bomba de calor",
+          "power_entity": "Potencia eléctrica compresor/unidad (SEPEMO H2, W o kW)",
+          "buh_power_entity": "Potencia eléctrica resistencia de apoyo / BUH (SEPEMO H3, opcional)",
+          "aux_pump_power_entity": "Bomba externa / inercia (SEPEMO H4, opcional)",
+          "thermal_power_entity": "Potencia térmica / Heat yield (opcional)",
+          "flow_entity": "Caudal de agua (opcional, L/min o m³/h)",
+          "supply_temp_entity": "Temperatura de impulsión (opcional, °C)",
+          "supply_setpoint_entity": "Consigna de impulsión para Energy Integral (opcional, °C)",
+          "return_temp_entity": "Temperatura de retorno (opcional, °C)",
+          "room_temp_entity": "Temperatura ambiente (opcional, °C)",
+          "room_setpoint_entity": "Consigna ambiente (opcional, °C)",
+          "mode_entity": "Sensor de modo de operación (opcional)",
+          "defrost_entity": "Sensor de desescarche (opcional)",
+          "silent_mode_entity": "Sensor de modo silencioso (opcional)",
+          "outside_temp_entity": "Temperatura exterior (opcional, °C)",
+          "price_entity": "Sensor de precio eléctrico (opcional, €/kWh)",
+          "reference_model": "Curva de referencia del fabricante (EN 14511 / W35)",
+          "min_power_w": "Umbral mínimo de potencia para COP activo (W)",
+          "max_cop": "Límite máximo realista de COP",
+          "water_temp_compensation": "Compensación automática de temperatura del agua (ρ·cp)",
+          "fluid_heat_capacity": "Factor calorífico manual (ej. glicol) Wh/(L·K)",
+          "max_dt_seconds": "Intervalo máximo de integración (segundos)",
+          "gas_price_per_m3": "Precio del gas de referencia para ahorro (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Indica una potencia térmica o los tres sensores de Caudal + Impulsión + Retorno."
+    },
+    "abort": {
+      "already_configured": "Esta bomba de calor ya está configurada."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configurar COP Monitor",
+        "description": "Ajusta los sensores vinculados o los umbrales de cálculo.",
+        "data": {
+          "name": "Nombre de la bomba de calor",
+          "power_entity": "Potencia eléctrica compresor/unidad (SEPEMO H2, W o kW)",
+          "buh_power_entity": "Potencia eléctrica resistencia de apoyo / BUH (SEPEMO H3, opcional)",
+          "aux_pump_power_entity": "Bomba externa / inercia (SEPEMO H4, opcional)",
+          "thermal_power_entity": "Potencia térmica / Heat yield (opcional)",
+          "flow_entity": "Caudal de agua (opcional, L/min o m³/h)",
+          "supply_temp_entity": "Temperatura de impulsión (opcional, °C)",
+          "supply_setpoint_entity": "Consigna de impulsión para Energy Integral (opcional, °C)",
+          "return_temp_entity": "Temperatura de retorno (opcional, °C)",
+          "room_temp_entity": "Temperatura ambiente (opcional, °C)",
+          "room_setpoint_entity": "Consigna ambiente (opcional, °C)",
+          "mode_entity": "Sensor de modo de operación (opcional)",
+          "defrost_entity": "Sensor de desescarche (opcional)",
+          "silent_mode_entity": "Sensor de modo silencioso (opcional)",
+          "outside_temp_entity": "Temperatura exterior (opcional, °C)",
+          "price_entity": "Sensor de precio eléctrico (opcional, €/kWh)",
+          "reference_model": "Curva de referencia del fabricante (EN 14511 / W35)",
+          "min_power_w": "Umbral mínimo de potencia para COP activo (W)",
+          "max_cop": "Límite máximo realista de COP",
+          "water_temp_compensation": "Compensación automática de temperatura del agua (ρ·cp)",
+          "fluid_heat_capacity": "Factor calorífico manual (ej. glicol) Wh/(L·K)",
+          "max_dt_seconds": "Intervalo máximo de integración (segundos)",
+          "gas_price_per_m3": "Precio del gas de referencia para ahorro (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Indica una potencia térmica o los tres sensores de Caudal + Impulsión + Retorno."
+    }
+  }
+}

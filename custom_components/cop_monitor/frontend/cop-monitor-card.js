@@ -1,3 +1,54 @@
+const CARD_I18N = {
+  nl: {
+    default_title: "Warmtepomp COP Monitor", sim: "SIMULATIE", idle: "Rust", live_cop: "Live COP",
+    heat: "Warmte", power: "Stroom", outside: "Buiten", exergy: "Exergie",
+    day_cop: "Dag-COP", heating: "Verwarming", dhw: "Tapwater", month_scop: "Maand / SCOP",
+    cumulative: "Cumulatief", heat_power: "Warmte / Stroom", kwh_today: "kWh vandaag",
+    cost_saving: "Kosten / Besparing", saved: "Bespaard", starts_defrost: "Starts / Defrost",
+    title_lbl: "Titel", prefix_lbl: "COP Monitor prefix (bijv. warmtepomp)",
+  },
+  en: {
+    default_title: "Heat Pump COP Monitor", sim: "SIMULATION", idle: "Idle", live_cop: "Live COP",
+    heat: "Heat", power: "Power", outside: "Outside", exergy: "Exergy",
+    day_cop: "Today COP", heating: "Heating", dhw: "DHW", month_scop: "Month / SCOP",
+    cumulative: "Cumulative", heat_power: "Heat / Power", kwh_today: "kWh today",
+    cost_saving: "Cost / Savings", saved: "Saved", starts_defrost: "Starts / Defrost",
+    title_lbl: "Title", prefix_lbl: "COP Monitor prefix (e.g. warmtepomp)",
+  },
+  de: {
+    default_title: "Wärmepumpe COP Monitor", sim: "SIMULATION", idle: "Ruhe", live_cop: "Live COP",
+    heat: "Wärme", power: "Strom", outside: "Außen", exergy: "Exergie",
+    day_cop: "Tages-COP", heating: "Heizen", dhw: "Warmwasser", month_scop: "Monat / SCOP",
+    cumulative: "Kumulativ", heat_power: "Wärme / Strom", kwh_today: "kWh heute",
+    cost_saving: "Kosten / Ersparnis", saved: "Gespart", starts_defrost: "Starts / Abtauen",
+    title_lbl: "Titel", prefix_lbl: "COP Monitor Präfix (z. B. warmtepomp)",
+  },
+  fr: {
+    default_title: "Pompe à chaleur COP Monitor", sim: "SIMULATION", idle: "Repos", live_cop: "COP Actuel",
+    heat: "Chaleur", power: "Élec.", outside: "Extérieur", exergy: "Exergie",
+    day_cop: "COP Jour", heating: "Chauffage", dhw: "ECS", month_scop: "Mois / SCOP",
+    cumulative: "Cumulé", heat_power: "Chaleur / Élec.", kwh_today: "kWh aujourd'hui",
+    cost_saving: "Coût / Économies", saved: "Économisé", starts_defrost: "Dém. / Dégivrage",
+    title_lbl: "Titre", prefix_lbl: "Préfixe COP Monitor (ex. warmtepomp)",
+  },
+  es: {
+    default_title: "Bomba de Calor COP Monitor", sim: "SIMULACIÓN", idle: "Reposo", live_cop: "COP Actual",
+    heat: "Calor", power: "Eléctrica", outside: "Exterior", exergy: "Exergía",
+    day_cop: "COP Día", heating: "Calefacción", dhw: "ACS", month_scop: "Mes / SCOP",
+    cumulative: "Acumulado", heat_power: "Calor / Consumo", kwh_today: "kWh hoy",
+    cost_saving: "Coste / Ahorro", saved: "Ahorrado", starts_defrost: "Arranques / Desesc.",
+    title_lbl: "Título", prefix_lbl: "Prefijo COP Monitor (ej. warmtepomp)",
+  },
+  pl: {
+    default_title: "Pompa Ciepła COP Monitor", sim: "SYMULACJA", idle: "Spoczynek", live_cop: "COP Teraz",
+    heat: "Ciepło", power: "Prąd", outside: "Zewnątrz", exergy: "Egzeria",
+    day_cop: "COP Dzień", heating: "Ogrzewanie", dhw: "CWU", month_scop: "Miesiąc / SCOP",
+    cumulative: "Łącznie", heat_power: "Ciepło / Prąd", kwh_today: "kWh dziś",
+    cost_saving: "Koszt / Oszczędność", saved: "Zaoszczędzono", starts_defrost: "Starty / Defrost",
+    title_lbl: "Tytuł", prefix_lbl: "Prefiks COP Monitor (np. warmtepomp)",
+  },
+};
+
 class CopMonitorCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement("cop-monitor-card-editor");
@@ -8,14 +59,14 @@ class CopMonitorCard extends HTMLElement {
     const live = entities.find((e) => e.endsWith("_live_cop")) || "sensor.warmtepomp_live_cop";
     const prefix = live.replace(/^sensor\./, "").replace(/_live_cop$/, "");
     return {
-      title: "Warmtepomp COP Monitor",
+      title: "",
       prefix,
     };
   }
 
   setConfig(config) {
     this._config = {
-      title: "Warmtepomp COP Monitor",
+      title: "",
       prefix: "warmtepomp",
       ...config,
     };
@@ -31,6 +82,11 @@ class CopMonitorCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._render();
+  }
+
+  _t(key) {
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    return (CARD_I18N[lang] || CARD_I18N.en)[key] || CARD_I18N.en[key] || key;
   }
 
   _ent(suffix) {
@@ -77,8 +133,6 @@ class CopMonitorCard extends HTMLElement {
     const elecKwh = this._num("dagelijks_elektrisch_verbruik", 2);
     const thermalKwh = this._num("dagelijkse_warmteopbrengst", 2);
     const buhKwh = this._num("buh_verbruik_vandaag", 2);
-    const defrostKwh = this._num("defrost_verbruik_vandaag", 2);
-    const defrostCycles = this._ent("defrost_verbruik_vandaag")?.attributes?.defrost_cycles ?? 0;
 
     const exergy = this._num("exergy_efficiency", 1) !== "—"
       ? this._num("exergy_efficiency", 1)
@@ -87,6 +141,7 @@ class CopMonitorCard extends HTMLElement {
 
     const starts = this._val("compressorstarts_vandaag", "0");
     const avgRun = this._ent("compressorstarts_vandaag")?.attributes?.avg_run_minutes ?? "—";
+    const defrostCycles = this._ent("defrost_verbruik_vandaag")?.attributes?.defrost_cycles ?? 0;
     const costHeat = this._num("kosten_per_kwh_warmte", 3);
     const gasSaving = this._num("besparing_t_o_v_aardgas_vandaag", 2);
 
@@ -95,13 +150,14 @@ class CopMonitorCard extends HTMLElement {
     const buhW = Number(attrs.buh_power_w || 0);
     const deltaT = attrs.delta_t_c ?? "—";
     const outsideT = attrs.outside_temp_c ?? "—";
-    const mode = attrs.mode || "Rust";
+    const mode = attrs.mode || this._t("idle");
     const simulated = Boolean(attrs.last_run_simulated);
 
     const barMax = Math.max(thermalW, elecW, 1);
     const elecPct = Math.min(100, Math.round((elecW / barMax) * 100));
     const thermalPct = Math.min(100, Math.round((thermalW / barMax) * 100));
     const copColor = this._copColor(liveCop);
+    const title = this._config.title || this._t("default_title");
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -239,9 +295,9 @@ class CopMonitorCard extends HTMLElement {
       </style>
       <ha-card>
         <div class="header">
-          <div class="title">${this._config.title}</div>
+          <div class="title">${title}</div>
           <div class="badges">
-            ${simulated ? `<span class="badge sim">SIMULATIE</span>` : ""}
+            ${simulated ? `<span class="badge sim">${this._t("sim")}</span>` : ""}
             <span class="badge">${mode}</span>
           </div>
         </div>
@@ -249,53 +305,53 @@ class CopMonitorCard extends HTMLElement {
         <div class="hero">
           <div class="cop-big">
             <div class="cop-val">${liveCop}</div>
-            <div class="cop-lbl">Live COP</div>
+            <div class="cop-lbl">${this._t("live_cop")}</div>
           </div>
           <div class="bars">
             <div class="bar-row">
-              <div class="bar-meta"><span>Warmte</span><strong>${Math.round(thermalW)} W</strong></div>
+              <div class="bar-meta"><span>${this._t("heat")}</span><strong>${Math.round(thermalW)} W</strong></div>
               <div class="track"><div class="fill-th"></div></div>
             </div>
             <div class="bar-row">
-              <div class="bar-meta"><span>Stroom${buhW > 0 ? ` (BUH ${Math.round(buhW)} W)` : ""}</span><strong>${Math.round(elecW)} W</strong></div>
+              <div class="bar-meta"><span>${this._t("power")}${buhW > 0 ? ` (BUH ${Math.round(buhW)} W)` : ""}</span><strong>${Math.round(elecW)} W</strong></div>
               <div class="track"><div class="fill-el"></div></div>
             </div>
             <div class="sub-meta">
               <span>ΔT: <b>${deltaT} °C</b></span>
-              <span>Buiten: <b>${outsideT} °C</b></span>
-              <span>Exergie: <b>${exergy}%</b> (Carnot ${carnot})</span>
+              <span>${this._t("outside")}: <b>${outsideT} °C</b></span>
+              <span>${this._t("exergy")}: <b>${exergy}%</b> (Carnot ${carnot})</span>
             </div>
           </div>
         </div>
 
         <div class="grid">
           <div class="tile">
-            <div class="tile-lbl">Dag-COP</div>
+            <div class="tile-lbl">${this._t("day_cop")}</div>
             <div class="tile-val">${dagCop}</div>
             <div class="tile-sub">H2: ${dagCopH2}</div>
           </div>
           <div class="tile">
-            <div class="tile-lbl">Verwarming</div>
+            <div class="tile-lbl">${this._t("heating")}</div>
             <div class="tile-val">${heatCop}</div>
-            <div class="tile-sub">Tapwater: ${dhwCop}</div>
+            <div class="tile-sub">${this._t("dhw")}: ${dhwCop}</div>
           </div>
           <div class="tile">
-            <div class="tile-lbl">Maand / SCOP</div>
+            <div class="tile-lbl">${this._t("month_scop")}</div>
             <div class="tile-val">${maandCop} / ${totaalScop}</div>
-            <div class="tile-sub">Cumulatief</div>
+            <div class="tile-sub">${this._t("cumulative")}</div>
           </div>
           <div class="tile">
-            <div class="tile-lbl">Warmte / Stroom</div>
+            <div class="tile-lbl">${this._t("heat_power")}</div>
             <div class="tile-val">${thermalKwh} / ${elecKwh}</div>
-            <div class="tile-sub">kWh vandaag</div>
+            <div class="tile-sub">${this._t("kwh_today")}</div>
           </div>
           <div class="tile">
-            <div class="tile-lbl">Kosten / Besparing</div>
+            <div class="tile-lbl">${this._t("cost_saving")}</div>
             <div class="tile-val">€${costHeat}</div>
-            <div class="tile-sub">Bespaard: €${gasSaving}</div>
+            <div class="tile-sub">${this._t("saved")}: €${gasSaving}</div>
           </div>
           <div class="tile">
-            <div class="tile-lbl">Starts / Defrost</div>
+            <div class="tile-lbl">${this._t("starts_defrost")}</div>
             <div class="tile-val">${starts}x / ${defrostCycles}x</div>
             <div class="tile-sub">Run: ${avgRun}m · BUH ${buhKwh} kWh</div>
           </div>
@@ -311,17 +367,20 @@ if (!customElements.get("cop-monitor-card")) {
 
 class CopMonitorCardEditor extends HTMLElement {
   setConfig(config) {
-    this._config = { title: "Warmtepomp COP Monitor", prefix: "warmtepomp", ...config };
+    this._config = { title: "", prefix: "warmtepomp", ...config };
     this._render();
   }
 
   set hass(hass) {
     this._hass = hass;
     if (this._form) this._form.hass = hass;
+    this._render();
   }
 
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    const tr = CARD_I18N[lang] || CARD_I18N.en;
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => s.label || s.name;
@@ -340,8 +399,8 @@ class CopMonitorCardEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.data = this._config || {};
     this._form.schema = [
-      { name: "title", label: "Titel", selector: { text: {} } },
-      { name: "prefix", label: "COP Monitor prefix (bijv. warmtepomp)", selector: { text: {} } },
+      { name: "title", label: tr.title_lbl, selector: { text: {} } },
+      { name: "prefix", label: tr.prefix_lbl, selector: { text: {} } },
     ];
   }
 }
@@ -356,6 +415,6 @@ if (!window.customCards.some((c) => c.type === "cop-monitor-card")) {
     type: "cop-monitor-card",
     name: "COP Monitor Card",
     preview: true,
-    description: "Overzichtskaart voor Live COP, SEPEMO H2/H3, dagopbrengst, exergie en besparing.",
+    description: "Live COP, power bars, Daily/Monthly/Total SCOP, exergy and savings.",
   });
 }

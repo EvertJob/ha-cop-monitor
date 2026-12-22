@@ -1,3 +1,54 @@
+const FLOW_I18N = {
+  nl: {
+    default_title: "Warmtepomp Live Schema", idle: "Rust", outdoor: "BUITENUNIT",
+    current: "Stroom", disch_suct: "Pers / Zuig", hex: "Verdamper", liq: "Vloeistof",
+    supply: "Aanvoer", setpoint: "Setpoint", ret: "Retour", target: "doel", flow: "Flow", pump: "Pomp", pressure: "Waterdruk",
+    house: "WONING / VLOERVERW.", goal: "Doel", dhw: "TAPWATER (DHW)", heating_up: "● Aan het opwarmen", standby: "Stand-by",
+    on: "AAN", off: "UIT",
+    ch_thermo: "Thermostaat", ch_flowsw: "Flowswitch", ch_wpump: "Waterpomp", ch_circ: "Circulatie", ch_reheat: "Reheat", ch_freeze: "Vriesbev.", ch_silent: "Stille modus",
+  },
+  en: {
+    default_title: "Heat Pump Live Schematic", idle: "Idle", outdoor: "OUTDOOR UNIT",
+    current: "Current", disch_suct: "Disch. / Suct.", hex: "Evaporator", liq: "Liquid",
+    supply: "Supply", setpoint: "Setpoint", ret: "Return", target: "target", flow: "Flow", pump: "Pump", pressure: "Pressure",
+    house: "HOUSE / FLOOR HEAT.", goal: "Target", dhw: "DHW TANK", heating_up: "● Heating up", standby: "Standby",
+    on: "ON", off: "OFF",
+    ch_thermo: "Thermostat", ch_flowsw: "Flow switch", ch_wpump: "Water pump", ch_circ: "Circulation", ch_reheat: "Reheat", ch_freeze: "Freeze prot.", ch_silent: "Silent mode",
+  },
+  de: {
+    default_title: "Wärmepumpe Live-Schema", idle: "Ruhe", outdoor: "AUSSENGERÄT",
+    current: "Strom", disch_suct: "Druck / Saug", hex: "Verdampfer", liq: "Flüssigkeit",
+    supply: "Vorlauf", setpoint: "Sollwert", ret: "Rücklauf", target: "Ziel", flow: "Durchfluss", pump: "Pumpe", pressure: "Wasserdruck",
+    house: "HAUS / FUSSBODENH.", goal: "Ziel", dhw: "WARMWASSER (DHW)", heating_up: "● Heizt auf", standby: "Stand-by",
+    on: "EIN", off: "AUS",
+    ch_thermo: "Thermostat", ch_flowsw: "Strömungss.", ch_wpump: "Wasserpumpe", ch_circ: "Zirkulation", ch_reheat: "Nachheizung", ch_freeze: "Frostschutz", ch_silent: "Flüstermodus",
+  },
+  fr: {
+    default_title: "Schéma PAC en direct", idle: "Repos", outdoor: "UNITÉ EXT.",
+    current: "Courant", disch_suct: "Refoul. / Asp.", hex: "Évaporateur", liq: "Liquide",
+    supply: "Départ", setpoint: "Consigne", ret: "Retour", target: "cible", flow: "Débit", pump: "Pompe", pressure: "Pression",
+    house: "MAISON / PLANCHER", goal: "Cible", dhw: "BALLON ECS", heating_up: "● En chauffe", standby: "Veille",
+    on: "ON", off: "OFF",
+    ch_thermo: "Thermostat", ch_flowsw: "Débitstat", ch_wpump: "Pompe eau", ch_circ: "Circulation", ch_reheat: "Appoint", ch_freeze: "Antigel", ch_silent: "Mode silencieux",
+  },
+  es: {
+    default_title: "Esquema Bomba de Calor", idle: "Reposo", outdoor: "UNIDAD EXT.",
+    current: "Corriente", disch_suct: "Desc. / Asp.", hex: "Evaporador", liq: "Líquido",
+    supply: "Impulsión", setpoint: "Consigna", ret: "Retorno", target: "obj.", flow: "Caudal", pump: "Bomba", pressure: "Presión",
+    house: "VIVIENDA / SUELO", goal: "Obj.", dhw: "DEPÓSITO ACS", heating_up: "● Calentando", standby: "Stand-by",
+    on: "ON", off: "OFF",
+    ch_thermo: "Termostato", ch_flowsw: "Interruptor flujo", ch_wpump: "Bomba agua", ch_circ: "Circulación", ch_reheat: "Apoyo", ch_freeze: "Antihielo", ch_silent: "Modo silencio",
+  },
+  pl: {
+    default_title: "Schemat Pompy Ciepła", idle: "Spoczynek", outdoor: "JEDN. ZEWN.",
+    current: "Prąd", disch_suct: "Tłocz. / Ssan.", hex: "Parownik", liq: "Ciecz",
+    supply: "Zasilanie", setpoint: "Nastawa", ret: "Powrót", target: "cel", flow: "Przepływ", pump: "Pompa", pressure: "Ciśnienie",
+    house: "DOM / PODŁOGÓWKA", goal: "Cel", dhw: "ZASOBNIK CWU", heating_up: "● Podgrzewanie", standby: "Czuwanie",
+    on: "WŁ.", off: "WYŁ.",
+    ch_thermo: "Termostat", ch_flowsw: "Czujnik przepł.", ch_wpump: "Pompa wody", ch_circ: "Cyrkulacja", ch_reheat: "Dogrzewanie", ch_freeze: "Ochr. mróz", ch_silent: "Tryb cichy",
+  },
+};
+
 class CopMonitorFlowCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement("cop-monitor-flow-card-editor");
@@ -15,7 +66,7 @@ class CopMonitorFlowCard extends HTMLElement {
 
   setConfig(config) {
     this._config = {
-      title: "Warmtepomp Live Schema",
+      title: "",
       prefix: "warmtepomp",
       ...config,
     };
@@ -31,6 +82,11 @@ class CopMonitorFlowCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._render();
+  }
+
+  _t(key) {
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    return (FLOW_I18N[lang] || FLOW_I18N.en)[key] || FLOW_I18N.en[key] || key;
   }
 
   _pick(configKey, candidates, mappedKey = null, copEntities = null) {
@@ -250,7 +306,7 @@ class CopMonitorFlowCard extends HTMLElement {
 
           <!-- OUTDOOR UNIT -->
           <rect x="12" y="55" width="122" height="218" class="box"/>
-          <text x="73" y="75" text-anchor="middle" class="lbl">BUITENUNIT</text>
+          <text x="73" y="75" text-anchor="middle" class="lbl" data-ref="lblOutdoor"></text>
           <text x="73" y="94" text-anchor="middle" class="val" data-ref="outsideVal"></text>
           <circle cx="73" cy="138" r="24" fill="none" stroke="rgba(127,127,127,0.4)" stroke-width="1.5"/>
           <g data-ref="fanGroup">
@@ -271,12 +327,12 @@ class CopMonitorFlowCard extends HTMLElement {
           <text x="290" y="75" text-anchor="middle" class="lbl">HYDROBOX</text>
           <text x="290" y="94" text-anchor="middle" class="val" data-ref="thermalVal"></text>
 
-          <text x="233" y="118" class="lbl">Aanvoer</text>
+          <text x="233" y="118" class="lbl" data-ref="lblSupply"></text>
           <text x="347" y="118" text-anchor="end" class="val-sm" data-ref="supplyVal"></text>
-          <text x="233" y="134" class="lbl">Setpoint</text>
+          <text x="233" y="134" class="lbl" data-ref="lblSetpoint"></text>
           <text x="347" y="134" text-anchor="end" class="lbl" data-ref="supplySetVal"></text>
 
-          <text x="233" y="156" class="lbl">Retour</text>
+          <text x="233" y="156" class="lbl" data-ref="lblReturn"></text>
           <text x="347" y="156" text-anchor="end" class="val-sm" data-ref="returnVal"></text>
 
           <text x="233" y="176" class="lbl" data-ref="targetDtLbl"></text>
@@ -284,13 +340,13 @@ class CopMonitorFlowCard extends HTMLElement {
 
           <line x1="233" y1="188" x2="347" y2="188" stroke="rgba(127,127,127,0.22)"/>
 
-          <text x="233" y="206" class="lbl">Flow</text>
+          <text x="233" y="206" class="lbl" data-ref="lblFlow"></text>
           <text x="347" y="206" text-anchor="end" class="val-sm" data-ref="flowVal"></text>
 
-          <text x="233" y="224" class="lbl">Pomp</text>
+          <text x="233" y="224" class="lbl" data-ref="lblPump"></text>
           <text x="347" y="224" text-anchor="end" class="val-sm" data-ref="pumpVal"></text>
 
-          <text x="233" y="242" class="lbl">Waterdruk</text>
+          <text x="233" y="242" class="lbl" data-ref="lblPressure"></text>
           <text x="347" y="242" text-anchor="end" class="val-sm" data-ref="pressureVal"></text>
 
           <text x="233" y="260" class="lbl">BUH</text>
@@ -299,14 +355,14 @@ class CopMonitorFlowCard extends HTMLElement {
           <!-- HOUSE / FLOOR HEATING -->
           <path d="M 455 58 L 540 16 L 625 58" fill="none" stroke="rgba(127,127,127,0.45)" stroke-width="2" stroke-linecap="round"/>
           <rect x="455" y="58" width="170" height="96" class="box"/>
-          <text x="540" y="76" text-anchor="middle" class="lbl">WONING / VLOERVERW.</text>
+          <text x="540" y="76" text-anchor="middle" class="lbl" data-ref="lblHouse"></text>
           <text x="540" y="96" text-anchor="middle" class="val" data-ref="roomVal"></text>
           <text x="540" y="112" text-anchor="middle" class="lbl" data-ref="roomSetVal"></text>
           <path d="M 476 126 H 604 V 135 H 484 V 143 H 598" data-ref="floorLoop" fill="none" stroke="rgba(127,127,127,0.35)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
           <!-- DHW TANK -->
           <rect x="465" y="176" width="150" height="118" rx="22" fill="url(#tankGrad)" stroke="rgba(127,127,127,0.38)" stroke-width="1.4"/>
-          <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9">TAPWATER (DHW)</text>
+          <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9" data-ref="lblDhw"></text>
           <text x="540" y="226" text-anchor="middle" class="val" style="fill:#fff; font-size:18px" data-ref="tankVal"></text>
           <text x="540" y="246" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="tankSetVal"></text>
           <text x="540" y="272" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="dhwStatus"></text>
@@ -375,7 +431,7 @@ class CopMonitorFlowCard extends HTMLElement {
     const freezeSt = this._pick("freeze_entity", ["sensor.vries_beveiliging"]);
     const silentSt = this._pick("silent_entity", ["sensor.stille_modus", "sensor.low_noise_control"], "silent_mode_entity", copEnt);
 
-    const mode = copAttrs.mode || this._str(modeSt, "Rust");
+    const mode = copAttrs.mode || this._str(modeSt, this._t("idle"));
     const modeL = String(mode).toLowerCase();
     const isDefrost = this._isOn(defrostSt) || modeL.includes("defrost");
     const isDhw = !isDefrost && (modeL.includes("dhw") || modeL.includes("water") || modeL.includes("boiler"));
@@ -419,7 +475,16 @@ class CopMonitorFlowCard extends HTMLElement {
     const houseActive = isRunning && !isDhw;
     const dhwActive = isRunning && isDhw;
 
-    this._setText(els.title, this._config.title);
+    this._setText(els.title, this._config.title || this._t("default_title"));
+    this._setText(els.lblOutdoor, this._t("outdoor"));
+    this._setText(els.lblSupply, this._t("supply"));
+    this._setText(els.lblSetpoint, this._t("setpoint"));
+    this._setText(els.lblReturn, this._t("ret"));
+    this._setText(els.lblFlow, this._t("flow"));
+    this._setText(els.lblPump, this._t("pump"));
+    this._setText(els.lblPressure, this._t("pressure"));
+    this._setText(els.lblHouse, this._t("house"));
+    this._setText(els.lblDhw, this._t("dhw"));
     els.defrostPill.style.display = isDefrost ? "" : "none";
     this._setText(els.modePill, String(mode));
     this._setText(els.copPill, `COP ${liveCop}`);
@@ -443,10 +508,10 @@ class CopMonitorFlowCard extends HTMLElement {
 
     this._setText(els.outsideVal, `${outsideVal} °C`);
     this._setText(els.elecFreq, `${Math.round(elecW)} W · ${freqStr} rps`);
-    this._setText(els.currVal, `Stroom: ${currStr} A`);
-    this._setText(els.dischSuct, `Pers / Zuig: ${dischStr} / ${suctStr} °C`);
-    this._setText(els.hexVal, `Verdamper: ${hexStr} °C`);
-    this._setText(els.liqVal, `Vloeistof: ${liqStr} °C`);
+    this._setText(els.currVal, `${this._t("current")}: ${currStr} A`);
+    this._setText(els.dischSuct, `${this._t("disch_suct")}: ${dischStr} / ${suctStr} °C`);
+    this._setText(els.hexVal, `${this._t("hex")}: ${hexStr} °C`);
+    this._setText(els.liqVal, `${this._t("liq")}: ${liqStr} °C`);
 
     this._setText(els.thermalVal, `${Math.round(thermalW)} W`);
     this._setText(els.supplyVal, `${supplyVal} °C`);
@@ -454,7 +519,7 @@ class CopMonitorFlowCard extends HTMLElement {
     this._setText(els.supplySetVal, `${supplySetVal} °C`);
     this._setText(els.returnVal, `${returnVal} °C`);
     if (els.returnVal.style.fill !== returnColor) els.returnVal.style.fill = returnColor;
-    this._setText(els.targetDtLbl, `ΔT (doel ${targetDt})`);
+    this._setText(els.targetDtLbl, `ΔT (${this._t("target")} ${targetDt})`);
     this._setText(els.deltaTVal, `${deltaT} °C`);
     this._setText(els.flowVal, `${flowStr} l/m`);
     this._setText(els.pumpVal, `${pumpPct}%`);
@@ -462,25 +527,25 @@ class CopMonitorFlowCard extends HTMLElement {
     this._setText(els.buhVal, `${Math.round(buhW)} W`);
 
     this._setText(els.roomVal, `${roomVal} °C`);
-    this._setText(els.roomSetVal, `Doel: ${roomSetVal} °C`);
+    this._setText(els.roomSetVal, `${this._t("goal")}: ${roomSetVal} °C`);
     this._setAttr(els.floorLoop, "stroke", houseActive ? flowColor : "rgba(127,127,127,0.35)");
 
     this._setText(els.tankVal, `${tankVal} °C`);
-    this._setText(els.tankSetVal, `Doel: ${tankSetVal} °C`);
-    this._setText(els.dhwStatus, dhwActive ? "● Aan het opwarmen" : "Stand-by");
+    this._setText(els.tankSetVal, `${this._t("goal")}: ${tankSetVal} °C`);
+    this._setText(els.dhwStatus, dhwActive ? this._t("heating_up") : this._t("standby"));
 
     const statusChips = [
-      thermoSt ? { lbl: "Thermostaat", on: this._isOn(thermoSt) } : null,
-      flowSwSt ? { lbl: "Flowswitch", on: this._isOn(flowSwSt) } : null,
-      waterPumpOpSt ? { lbl: "Waterpomp", on: this._isOn(waterPumpOpSt) } : null,
-      circPumpSt ? { lbl: "Circulatie", on: this._isOn(circPumpSt) } : null,
-      reheatSt ? { lbl: "Reheat", on: this._isOn(reheatSt) } : null,
-      freezeSt ? { lbl: "Vriesbev.", on: this._isOn(freezeSt) } : null,
-      silentSt ? { lbl: "Stille modus", on: this._isOn(silentSt) } : null,
+      thermoSt ? { lbl: this._t("ch_thermo"), on: this._isOn(thermoSt) } : null,
+      flowSwSt ? { lbl: this._t("ch_flowsw"), on: this._isOn(flowSwSt) } : null,
+      waterPumpOpSt ? { lbl: this._t("ch_wpump"), on: this._isOn(waterPumpOpSt) } : null,
+      circPumpSt ? { lbl: this._t("ch_circ"), on: this._isOn(circPumpSt) } : null,
+      reheatSt ? { lbl: this._t("ch_reheat"), on: this._isOn(reheatSt) } : null,
+      freezeSt ? { lbl: this._t("ch_freeze"), on: this._isOn(freezeSt) } : null,
+      silentSt ? { lbl: this._t("ch_silent"), on: this._isOn(silentSt) } : null,
     ].filter(Boolean);
 
     const chipsHtml = statusChips
-      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${c.on ? "AAN" : "UIT"}</span>`)
+      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${c.on ? this._t("on") : this._t("off")}</span>`)
       .join("");
     if (this._lastChipsHtml !== chipsHtml) {
       this._lastChipsHtml = chipsHtml;

@@ -4,9 +4,12 @@ Alle belangrijke wijzigingen, nieuwe functies en opgeloste fouten voor **COP Mon
 
 ---
 
-## [Unreleased]
+## [v3.2.0] — 2026-12-22
 
 ### Nieuwe functies
+- **Volledige meertaligheid (NL, EN, DE, FR, ES, PL) ([#17](https://github.com/EvertJob/ha-cop-monitor/issues/17)):**
+  - Integratie-vertalingen (`translations/nl.json`, `en.json`, `de.json`, `fr.json`, `es.json`, `pl.json`) voor de volledige Config Flow & Options Flow.
+  - Alle 4 Lovelace-kaarten (`cop-monitor-banner-card`, `cop-monitor-card`, `cop-monitor-curve-card`, `cop-monitor-flow-card`) en hun visuele editors schakelen nu automatisch mee op `hass.language` in alle 6 talen.
 - **GitHub Repository Bots toegevoegd ([#11](https://github.com/EvertJob/ha-cop-monitor/issues/11)):**
   - **Dependabot** (`.github/dependabot.yml`): wekelijkse automatische PR's voor updates van GitHub Actions.
   - **Issue & PR Triage Bot** (`.github/workflows/triage-bot.yml`): automatische labels (`bug`, `enhancement`, `documentation`, `triage`) en welkomstreactie bij nieuwe issues en PR's.

@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wärmepumpe zu COP Monitor hinzufügen",
+        "description": "Verknüpfen Sie Ihre Wärmepumpensensoren. Gefundene Entitäten werden automatisch vorausgefüllt.",
+        "data": {
+          "name": "Name der Wärmepumpe",
+          "power_entity": "Elektrische Leistung Kompressor/Gerät (SEPEMO H2, W oder kW)",
+          "buh_power_entity": "Elektrische Leistung Heizstab / BUH (SEPEMO H3, optional)",
+          "aux_pump_power_entity": "Externe Umwälz-/Pufferpumpe (SEPEMO H4, optional)",
+          "thermal_power_entity": "Thermische Leistung / Wärmeertrag (optional)",
+          "flow_entity": "Durchfluss (optional, L/min oder m³/h)",
+          "supply_temp_entity": "Vorlauftemperatur (optional, °C)",
+          "supply_setpoint_entity": "Vorlauf-Sollwert für Energy Integral (optional, °C)",
+          "return_temp_entity": "Rücklauftemperatur (optional, °C)",
+          "room_temp_entity": "Raumtemperatur (optional, °C)",
+          "room_setpoint_entity": "Raum-Sollwert (optional, °C)",
+          "mode_entity": "Betriebsmodus-Sensor (optional)",
+          "defrost_entity": "Abtau-Sensor (optional)",
+          "silent_mode_entity": "Flüsterbetrieb-Sensor (optional)",
+          "outside_temp_entity": "Außentemperatur (optional, °C)",
+          "price_entity": "Strompreis-Sensor (optional, €/kWh)",
+          "reference_model": "Werksreferenzkurve (EN 14511 / W35)",
+          "min_power_w": "Mindestleistung für aktiven COP (W)",
+          "max_cop": "Maximaler realistischer COP-Grenzwert",
+          "water_temp_compensation": "Automatische Wassertemperaturkompensation (ρ·cp)",
+          "fluid_heat_capacity": "Manueller Wärmekapazitätsfaktor (z. B. Glykol) Wh/(L·K)",
+          "max_dt_seconds": "Maximales Integrationsintervall (Sekunden)",
+          "gas_price_per_m3": "Referenz-Gaspreis für Ersparnisberechnung (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Geben Sie entweder eine thermische Leistung oder alle drei Werte (Durchfluss + Vorlauf + Rücklauf) an."
+    },
+    "abort": {
+      "already_configured": "Diese Wärmepumpe ist bereits konfiguriert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "COP Monitor konfigurieren",
+        "description": "Verknüpfte Sensoren oder Schwellenwerte anpassen.",
+        "data": {
+          "name": "Name der Wärmepumpe",
+          "power_entity": "Elektrische Leistung Kompressor/Gerät (SEPEMO H2, W oder kW)",
+          "buh_power_entity": "Elektrische Leistung Heizstab / BUH (SEPEMO H3, optional)",
+          "aux_pump_power_entity": "Externe Umwälz-/Pufferpumpe (SEPEMO H4, optional)",
+          "thermal_power_entity": "Thermische Leistung / Wärmeertrag (optional)",
+          "flow_entity": "Durchfluss (optional, L/min oder m³/h)",
+          "supply_temp_entity": "Vorlauftemperatur (optional, °C)",
+          "supply_setpoint_entity": "Vorlauf-Sollwert für Energy Integral (optional, °C)",
+          "return_temp_entity": "Rücklauftemperatur (optional, °C)",
+          "room_temp_entity": "Raumtemperatur (optional, °C)",
+          "room_setpoint_entity": "Raum-Sollwert (optional, °C)",
+          "mode_entity": "Betriebsmodus-Sensor (optional)",
+          "defrost_entity": "Abtau-Sensor (optional)",
+          "silent_mode_entity": "Flüsterbetrieb-Sensor (optional)",
+          "outside_temp_entity": "Außentemperatur (optional, °C)",
+          "price_entity": "Strompreis-Sensor (optional, €/kWh)",
+          "reference_model": "Werksreferenzkurve (EN 14511 / W35)",
+          "min_power_w": "Mindestleistung für aktiven COP (W)",
+          "max_cop": "Maximaler realistischer COP-Grenzwert",
+          "water_temp_compensation": "Automatische Wassertemperaturkompensation (ρ·cp)",
+          "fluid_heat_capacity": "Manueller Wärmekapazitätsfaktor (z. B. Glykol) Wh/(L·K)",
+          "max_dt_seconds": "Maximales Integrationsintervall (Sekunden)",
+          "gas_price_per_m3": "Referenz-Gaspreis für Ersparnisberechnung (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Geben Sie entweder eine thermische Leistung oder alle drei Werte (Durchfluss + Vorlauf + Rücklauf) an."
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une pompe à chaleur à COP Monitor",
+        "description": "Associez vos capteurs de pompe à chaleur. Les entités détectées sont pré-remplies automatiquement.",
+        "data": {
+          "name": "Nom de la pompe à chaleur",
+          "power_entity": "Puissance électrique compresseur/unité (SEPEMO H2, W ou kW)",
+          "buh_power_entity": "Puissance électrique résistance d'appoint / BUH (SEPEMO H3, optionnel)",
+          "aux_pump_power_entity": "Pompe externe / ballon tampon (SEPEMO H4, optionnel)",
+          "thermal_power_entity": "Puissance thermique / Heat yield (optionnel)",
+          "flow_entity": "Débit d'eau (optionnel, L/min ou m³/h)",
+          "supply_temp_entity": "Température de départ (optionnel, °C)",
+          "supply_setpoint_entity": "Consigne de départ pour Energy Integral (optionnel, °C)",
+          "return_temp_entity": "Température de retour (optionnel, °C)",
+          "room_temp_entity": "Température ambiante (optionnel, °C)",
+          "room_setpoint_entity": "Consigne ambiante (optionnel, °C)",
+          "mode_entity": "Capteur de mode de fonctionnement (optionnel)",
+          "defrost_entity": "Capteur de dégivrage (optionnel)",
+          "silent_mode_entity": "Capteur mode silencieux (optionnel)",
+          "outside_temp_entity": "Température extérieure (optionnel, °C)",
+          "price_entity": "Capteur de prix d'électricité (optionnel, €/kWh)",
+          "reference_model": "Courbe de référence constructeur (EN 14511 / W35)",
+          "min_power_w": "Seuil de puissance minimal pour COP actif (W)",
+          "max_cop": "Limite maximale réaliste de COP",
+          "water_temp_compensation": "Compensation automatique de température d'eau (ρ·cp)",
+          "fluid_heat_capacity": "Facteur thermique manuel (ex. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Intervalle maximal d'intégration (secondes)",
+          "gas_price_per_m3": "Prix du gaz de référence pour les économies (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Indiquez soit une puissance thermique, soit les trois capteurs Débit + Départ + Retour."
+    },
+    "abort": {
+      "already_configured": "Cette pompe à chaleur est déjà configurée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configurer COP Monitor",
+        "description": "Modifiez les capteurs associés ou les seuils de calcul.",
+        "data": {
+          "name": "Nom de la pompe à chaleur",
+          "power_entity": "Puissance électrique compresseur/unité (SEPEMO H2, W ou kW)",
+          "buh_power_entity": "Puissance électrique résistance d'appoint / BUH (SEPEMO H3, optionnel)",
+          "aux_pump_power_entity": "Pompe externe / ballon tampon (SEPEMO H4, optionnel)",
+          "thermal_power_entity": "Puissance thermique / Heat yield (optionnel)",
+          "flow_entity": "Débit d'eau (optionnel, L/min ou m³/h)",
+          "supply_temp_entity": "Température de départ (optionnel, °C)",
+          "supply_setpoint_entity": "Consigne de départ pour Energy Integral (optionnel, °C)",
+          "return_temp_entity": "Température de retour (optionnel, °C)",
+          "room_temp_entity": "Température ambiante (optionnel, °C)",
+          "room_setpoint_entity": "Consigne ambiante (optionnel, °C)",
+          "mode_entity": "Capteur de mode de fonctionnement (optionnel)",
+          "defrost_entity": "Capteur de dégivrage (optionnel)",
+          "silent_mode_entity": "Capteur mode silencieux (optionnel)",
+          "outside_temp_entity": "Température extérieure (optionnel, °C)",
+          "price_entity": "Capteur de prix d'électricité (optionnel, €/kWh)",
+          "reference_model": "Courbe de référence constructeur (EN 14511 / W35)",
+          "min_power_w": "Seuil de puissance minimal pour COP actif (W)",
+          "max_cop": "Limite maximale réaliste de COP",
+          "water_temp_compensation": "Compensation automatique de température d'eau (ρ·cp)",
+          "fluid_heat_capacity": "Facteur thermique manuel (ex. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Intervalle maximal d'intégration (secondes)",
+          "gas_price_per_m3": "Prix du gaz de référence pour les économies (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Indiquez soit une puissance thermique, soit les trois capteurs Débit + Départ + Retour."
+    }
+  }
+}

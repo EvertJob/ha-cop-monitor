@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dodaj pompę ciepła do COP Monitor",
+        "description": "Połącz czujniki pompy ciepła. Wykryte encje zostały wstępnie wypełnione.",
+        "data": {
+          "name": "Nazwa pompy ciepła",
+          "power_entity": "Moc elektryczna sprężarki/jednostki (SEPEMO H2, W lub kW)",
+          "buh_power_entity": "Moc elektryczna grzałki wspomagającej / BUH (SEPEMO H3, opcjonalnie)",
+          "aux_pump_power_entity": "Zewnętrzna pompa obiegowa/bufora (SEPEMO H4, opcjonalnie)",
+          "thermal_power_entity": "Moc cieplna / Heat yield (opcjonalnie)",
+          "flow_entity": "Przepływ wody (opcjonalnie, L/min lub m³/h)",
+          "supply_temp_entity": "Temperatura zasilania (opcjonalnie, °C)",
+          "supply_setpoint_entity": "Nastawa zasilania dla Energy Integral (opcjonalnie, °C)",
+          "return_temp_entity": "Temperatura powrotu (opcjonalnie, °C)",
+          "room_temp_entity": "Temperatura pokojowa (opcjonalnie, °C)",
+          "room_setpoint_entity": "Nastawa pokojowa (opcjonalnie, °C)",
+          "mode_entity": "Czujnik trybu pracy (opcjonalnie)",
+          "defrost_entity": "Czujnik odszraniania / defrost (opcjonalnie)",
+          "silent_mode_entity": "Czujnik trybu cichego (opcjonalnie)",
+          "outside_temp_entity": "Temperatura zewnętrzna (opcjonalnie, °C)",
+          "price_entity": "Czujnik ceny prądu (opcjonalnie, €/kWh)",
+          "reference_model": "Krzywa referencyjna producenta (EN 14511 / W35)",
+          "min_power_w": "Minimalny próg mocy dla aktywnego COP (W)",
+          "max_cop": "Maksymalny realistyczny limit COP",
+          "water_temp_compensation": "Automatyczna kompensacja temperatury wody (ρ·cp)",
+          "fluid_heat_capacity": "Ręczny współczynnik ciepła właściwego (np. glikol) Wh/(L·K)",
+          "max_dt_seconds": "Maksymalny krok całkowania (sekundy)",
+          "gas_price_per_m3": "Referencyjna cena gazu do obliczeń oszczędności (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Podaj moc cieplną lub wszystkie trzy pola: Przepływ + Zasilanie + Powrót."
+    },
+    "abort": {
+      "already_configured": "Ta pompa ciepła jest już skonfigurowana."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Konfiguruj COP Monitor",
+        "description": "Dostosuj powiązane czujniki lub progi obliczeniowe.",
+        "data": {
+          "name": "Nazwa pompy ciepła",
+          "power_entity": "Moc elektryczna sprężarki/jednostki (SEPEMO H2, W lub kW)",
+          "buh_power_entity": "Moc elektryczna grzałki wspomagającej / BUH (SEPEMO H3, opcjonalnie)",
+          "aux_pump_power_entity": "Zewnętrzna pompa obiegowa/bufora (SEPEMO H4, opcjonalnie)",
+          "thermal_power_entity": "Moc cieplna / Heat yield (opcjonalnie)",
+          "flow_entity": "Przepływ wody (opcjonalnie, L/min lub m³/h)",
+          "supply_temp_entity": "Temperatura zasilania (opcjonalnie, °C)",
+          "supply_setpoint_entity": "Nastawa zasilania dla Energy Integral (opcjonalnie, °C)",
+          "return_temp_entity": "Temperatura powrotu (opcjonalnie, °C)",
+          "room_temp_entity": "Temperatura pokojowa (opcjonalnie, °C)",
+          "room_setpoint_entity": "Nastawa pokojowa (opcjonalnie, °C)",
+          "mode_entity": "Czujnik trybu pracy (opcjonalnie)",
+          "defrost_entity": "Czujnik odszraniania / defrost (opcjonalnie)",
+          "silent_mode_entity": "Czujnik trybu cichego (opcjonalnie)",
+          "outside_temp_entity": "Temperatura zewnętrzna (opcjonalnie, °C)",
+          "price_entity": "Czujnik ceny prądu (opcjonalnie, €/kWh)",
+          "reference_model": "Krzywa referencyjna producenta (EN 14511 / W35)",
+          "min_power_w": "Minimalny próg mocy dla aktywnego COP (W)",
+          "max_cop": "Maksymalny realistyczny limit COP",
+          "water_temp_compensation": "Automatyczna kompensacja temperatury wody (ρ·cp)",
+          "fluid_heat_capacity": "Ręczny współczynnik ciepła właściwego (np. glikol) Wh/(L·K)",
+          "max_dt_seconds": "Maksymalny krok całkowania (sekundy)",
+          "gas_price_per_m3": "Referencyjna cena gazu do obliczeń oszczędności (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Podaj moc cieplną lub wszystkie trzy pola: Przepływ + Zasilanie + Powrót."
+    }
+  }
+}
