@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COP Monitor — Interactieve Formule & Rekenmachine</title>
+  <title>COP Monitor for Home Assistant — Portal &amp; Formula Calculator</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -37,509 +37,573 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
     }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
     header {
+      position: sticky; top: 0; z-index: 20;
       background: var(--card);
       border-bottom: 1px solid var(--border);
-      padding: 18px 24px;
+      padding: 12px 0;
     }
-    .wrap {
-      max-width: 1240px;
-      margin: 0 auto;
+    .head-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    header h1 {
-      margin: 0;
-      font-size: 22px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    header p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 19px; }
     .badge {
-      font-size: 12px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
+      font-size: 11.5px; padding: 2px 9px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
     }
-    main {
-      padding: 20px 24px 48px;
-      display: grid;
-      grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
+    .nav-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      font-size: 13px; font-weight: 600; color: var(--muted); padding: 5px 10px;
+      border-radius: 8px; text-decoration: none;
     }
-    @media (max-width: 640px) {
-      main { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-    }
-    .inputs-sticky {
-      position: sticky;
-      top: 16px;
-    }
-    @media (max-width: 640px) {
-      .inputs-sticky { position: static; }
-    }
-    .sec-title {
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin: 16px 0 10px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-    .sec-title:first-child {
-      margin-top: 0;
-      padding-top: 0;
-      border-top: none;
-    }
-    .field {
-      display: grid;
-      grid-template-columns: 1fr 120px;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .field label {
-      font-size: 13px;
-      color: var(--text);
-    }
-    .field small {
-      display: block;
-      color: var(--muted);
-      font-size: 11px;
-    }
-    .input-group {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-    }
-    input[type="number"], select {
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); }
+    .lang-switch {
+      display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
       background: var(--formula-bg);
-      color: var(--text);
-      font-size: 13px;
-      text-align: right;
+    }
+    .lang-btn {
+      border: none; background: transparent; color: var(--muted); padding: 5px 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .lang-btn.active { background: var(--accent); color: #fff; }
+    section { padding: 26px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+    h2 { margin: 0 0 8px; font-size: 22px; }
+    .lead { color: var(--muted); margin: 0 0 18px; font-size: 14.5px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 820px) { .hero-grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .hero-img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; }
+    .feat-list { margin: 0; padding-left: 18px; font-size: 14px; }
+    .feat-list li { margin-bottom: 7px; }
+    .btn-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .pill-link {
+      display: inline-block; padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent); text-decoration: none;
+    }
+    .pill-link:hover { text-decoration: underline; }
+    .cards-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    @media (max-width: 820px) { .cards-2 { grid-template-columns: 1fr; } }
+    .card-preview h3 { margin: 0 0 6px; font-size: 16px; }
+    .card-preview p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+    .card-preview img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; }
+    pre {
+      margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--formula-bg);
+      border: 1px solid var(--border); font-size: 12px; overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: var(--formula-bg); padding: 1px 5px; border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    /* Calculator */
+    .calc-grid {
+      display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+      gap: 20px; align-items: start;
+    }
+    @media (max-width: 640px) { .calc-grid { grid-template-columns: 1fr; } }
+    .inputs-sticky { position: sticky; top: 68px; }
+    @media (max-width: 640px) { .inputs-sticky { position: static; } }
+    .sec-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .sec-title:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+    .field { display: grid; grid-template-columns: 1fr 124px; gap: 8px; align-items: center; margin-bottom: 7px; }
+    .field label { font-size: 12.5px; }
+    .field small { display: block; color: var(--muted); font-size: 11px; }
+    .input-group { display: flex; gap: 4px; align-items: center; }
+    input[type="number"], select {
+      width: 100%; padding: 5px 7px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--formula-bg); color: var(--text); font-size: 12.5px; text-align: right;
     }
     select { text-align: left; width: auto; }
-    .check-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      margin: 8px 0;
-      gap: 8px;
+    .check-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; margin: 8px 0; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-row button {
+      flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--formula-bg); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600;
     }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 14px;
-    }
-    button {
-      flex: 1;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--formula-bg);
-      color: var(--text);
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    button:hover { border-color: var(--accent); color: var(--accent); }
-    .cards {
-      display: grid;
-      gap: 14px;
-      min-width: 0;
-    }
+    .btn-row button:hover { border-color: var(--accent); color: var(--accent); }
+    .f-cards { display: grid; gap: 12px; min-width: 0; }
     .f-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-      min-width: 0;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-width: 0;
     }
-    .f-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    .f-head h2 {
-      margin: 0;
-      font-size: 15.5px;
-    }
+    .f-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .f-head h3 { margin: 0; font-size: 15px; }
     .res-pill {
-      font-size: 14px;
-      font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: var(--green-soft);
-      color: var(--green);
+      font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: var(--green-soft); color: var(--green);
     }
     .f-box {
-      background: var(--formula-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px;
-      overflow-x: auto;
+      background: var(--formula-bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
     }
-    .f-sym {
-      color: var(--muted);
-      margin-bottom: 6px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .f-live {
-      color: var(--text);
-      font-weight: 600;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .f-live .v {
-      color: var(--accent);
-    }
-    .f-note {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    .f-sym { color: var(--muted); margin-bottom: 5px; white-space: pre-wrap; word-break: break-word; }
+    .f-live { font-weight: 600; white-space: pre-wrap; word-break: break-word; }
+    .f-live .v { color: var(--accent); }
+    .f-note { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    footer { padding: 24px 0 40px; text-align: center; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="wrap">
-      <h1>
-        COP Monitor — Interactieve Rekenmachine
-        <span class="badge">v3.0.2</span>
-      </h1>
-      <p>
-        Vul links je eigen meetwaarden in en bekijk direct de ingevulde formules en uitkomsten volgens de rekenmodule van
-        <a href="https://github.com/EvertJob/ha-cop-monitor" target="_blank" rel="noopener">ha-cop-monitor</a>.
-      </p>
+    <div class="wrap head-row">
+      <div class="brand">
+        <h1>COP Monitor</h1>
+        <span class="badge">v3.2.0</span>
+      </div>
+      <nav class="nav-bar">
+        <a class="nav-link" href="#overview" data-i18n="nav_overview">Overview</a>
+        <a class="nav-link" href="#cards" data-i18n="nav_cards">4 Cards</a>
+        <a class="nav-link" href="#entities" data-i18n="nav_entities">Entities &amp; Services</a>
+        <a class="nav-link" href="#calculator" data-i18n="nav_calc">Calculator</a>
+        <a class="nav-link" href="#roadmap" data-i18n="nav_roadmap">RFCs &amp; Roadmap</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="btnEn">EN</button>
+          <button type="button" class="lang-btn" id="btnNl">NL</button>
+        </div>
+      </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <aside class="panel inputs-sticky">
-      <div class="sec-title">1. Thermisch &amp; Flow</div>
-      <div class="field">
-        <label for="flow">Waterdebiet<small>L/min of m³/h</small></label>
-        <div class="input-group">
-          <input id="flow" type="number" step="0.1" value="16.0" />
-          <select id="flowUnit"><option value="lmin">L/min</option><option value="m3h">m³/h</option></select>
+    <section id="overview">
+      <h2 data-i18n="ov_title">Event-Driven Heat Pump COP &amp; SCOP Monitor</h2>
+      <p class="lead" data-i18n="ov_lead"></p>
+      <div class="hero-grid">
+        <div class="panel">
+          <ul class="feat-list" id="featList"></ul>
+          <div class="btn-links">
+            <a class="pill-link" href="https://github.com/EvertJob/ha-cop-monitor" target="_blank" rel="noopener" data-i18n="lnk_repo">GitHub Repository</a>
+            <a class="pill-link" href="https://github.com/EvertJob/ha-cop-monitor/blob/main/docs/MANUAL.md" target="_blank" rel="noopener" data-i18n="lnk_manual">Technical Manual</a>
+            <a class="pill-link" href="https://github.com/users/EvertJob/projects/3" target="_blank" rel="noopener" data-i18n="lnk_project">GitHub Project #3</a>
+            <a class="pill-link" href="https://github.com/EvertJob/ha-cop-monitor/releases" target="_blank" rel="noopener" data-i18n="lnk_releases">Releases</a>
+          </div>
+        </div>
+        <div>
+          <img class="hero-img" src="https://raw.githubusercontent.com/EvertJob/ha-cop-monitor/main/assets/dashboard-overview.png" alt="COP Monitor Dashboard" />
         </div>
       </div>
-      <div class="field">
-        <label for="tSup">Aanvoertemperatuur<small>°C</small></label>
-        <input id="tSup" type="number" step="0.1" value="35.0" />
-      </div>
-      <div class="field">
-        <label for="tRet">Retourtemperatuur<small>°C</small></label>
-        <input id="tRet" type="number" step="0.1" value="30.0" />
-      </div>
-      <div class="field">
-        <label for="tGoal">Aanvoer setpoint<small>Voor Energy Integral (°C)</small></label>
-        <input id="tGoal" type="number" step="0.1" value="34.0" />
-      </div>
-      <div class="check-row">
-        <label for="waterComp">Watercompensatie ρ(T)·c<sub>p</sub>(T)</label>
-        <input id="waterComp" type="checkbox" checked />
-      </div>
-      <div class="field" id="manualCapRow" style="display:none;">
-        <label for="manualCap">Handmatige factor<small>Wh/(L·K) (glycol)</small></label>
-        <input id="manualCap" type="number" step="0.001" value="1.163" />
-      </div>
+    </section>
 
-      <div class="sec-title">2. Elektrisch vermogen (SEPEMO)</div>
-      <div class="field">
-        <label for="pH2">Unit / Compressor (H2)<small>W</small></label>
-        <input id="pH2" type="number" step="10" value="1350" />
-      </div>
-      <div class="field">
-        <label for="pBuh">BUH / Bijverwarming (H3)<small>W</small></label>
-        <input id="pBuh" type="number" step="10" value="0" />
-      </div>
-      <div class="field">
-        <label for="pAux">Externe pomp (H4)<small>W</small></label>
-        <input id="pAux" type="number" step="5" value="0" />
-      </div>
-      <div class="field">
-        <label for="dtSec">Tijdstap Δt<small>Seconden (trapezium)</small></label>
-        <input id="dtSec" type="number" step="10" value="300" />
-      </div>
+    <section id="cards">
+      <h2 data-i18n="cards_title">The 4 Built-in Lovelace Cards</h2>
+      <p class="lead" data-i18n="cards_lead"></p>
+      <div class="cards-2" id="cardsGrid"></div>
+    </section>
 
-      <div class="sec-title">3. Omgeving &amp; Dagtotalen</div>
-      <div class="field">
-        <label for="tOut">Buitentemperatuur<small>°C</small></label>
-        <input id="tOut" type="number" step="0.1" value="5.0" />
+    <section id="entities">
+      <h2 data-i18n="ent_title">Sensors, Diagnostics &amp; Services</h2>
+      <p class="lead" data-i18n="ent_lead"></p>
+      <div class="panel" style="overflow-x:auto; margin-bottom:16px;">
+        <table id="sensorTable"></table>
       </div>
-      <div class="field">
-        <label for="tRoom">Binnentemperatuur<small>°C</small></label>
-        <input id="tRoom" type="number" step="0.1" value="20.5" />
+      <div class="panel" style="overflow-x:auto;">
+        <table id="serviceTable"></table>
       </div>
-      <div class="field">
-        <label for="eThDay">Warmteopbrengst dag<small>kWh</small></label>
-        <input id="eThDay" type="number" step="0.1" value="42.0" />
-      </div>
-      <div class="field">
-        <label for="eHeatDay">Stroom verwarming dag<small>kWh</small></label>
-        <input id="eHeatDay" type="number" step="0.1" value="10.5" />
-      </div>
-      <div class="field">
-        <label for="eDhwDay">Stroom tapwater (DHW) dag<small>kWh</small></label>
-        <input id="eDhwDay" type="number" step="0.1" value="1.8" />
-      </div>
-      <div class="field">
-        <label for="defMin">Defrost-tijd / Actief<small>min / min vandaag</small></label>
-        <div class="input-group">
-          <input id="defMin" type="number" step="1" value="18" />
-          <input id="actMin" type="number" step="10" value="480" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="starts">Compressorstarts dag<small>Aantal</small></label>
-        <input id="starts" type="number" step="1" value="6" />
-      </div>
-      <div class="field">
-        <label for="elecPrice">Stroomprijs / Gasprijs<small>€/kWh · €/m³</small></label>
-        <div class="input-group">
-          <input id="elecPrice" type="number" step="0.01" value="0.28" />
-          <input id="gasPrice" type="number" step="0.01" value="1.30" />
-        </div>
-      </div>
+    </section>
 
-      <div class="btn-row">
-        <button type="button" id="presetMild">Voorbeeld 5 °C</button>
-        <button type="button" id="presetCold">Vorst -7 °C + BUH</button>
+    <section id="calculator">
+      <h2 data-i18n="calc_title">Interactive Formula Calculator</h2>
+      <p class="lead" data-i18n="calc_lead"></p>
+      <div class="calc-grid">
+        <aside class="panel inputs-sticky" id="calcInputs"></aside>
+        <div class="f-cards" id="output"></div>
       </div>
-    </aside>
+    </section>
 
-    <section class="cards" id="output"></section>
+    <section id="roadmap">
+      <h2 data-i18n="rm_title">Architecture RFCs &amp; Roadmap</h2>
+      <p class="lead" data-i18n="rm_lead"></p>
+      <div class="cards-2" id="roadmapGrid"></div>
+    </section>
   </main>
 
+  <footer class="wrap" data-i18n="footer"></footer>
+
   <script>
-    const ids = [
-      "flow", "flowUnit", "tSup", "tRet", "tGoal", "waterComp", "manualCap",
-      "pH2", "pBuh", "pAux", "dtSec", "tOut", "tRoom", "eThDay",
-      "eHeatDay", "eDhwDay", "defMin", "actMin", "starts", "elecPrice", "gasPrice"
-    ];
-    const el = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
-    const fmt = (n, d = 2) => (Number.isFinite(n) ? n.toFixed(d).replace(".", ",") : "—");
+    const RAW = "https://raw.githubusercontent.com/EvertJob/ha-cop-monitor/main/assets";
+    const CONTENT = {
+      en: {
+        nav_overview: "Overview", nav_cards: "4 Cards", nav_entities: "Entities & Services",
+        nav_calc: "Calculator", nav_roadmap: "RFCs & Roadmap",
+        ov_title: "Event-Driven Heat Pump COP & SCOP Monitor",
+        ov_lead: "Built on the SEPEMO framework (H2, H3, H4) with factory reference curves (Daikin Altherma W35 incl. EHVX08S23EJ6V), Energy Integral (°min), building heat loss (W/K), heating degree days (Kd), historical backfill, YoY comparison, and 6-language Lovelace cards.",
+        lnk_repo: "GitHub Repository", lnk_manual: "Technical Manual", lnk_project: "GitHub Project #3", lnk_releases: "Releases",
+        features: [
+          "<b>Auto-Detection:</b> Scans Home Assistant states for power, flow, temperatures, mode, defrost, silent mode, and electricity price.",
+          "<b>Factory Specs (specs.py):</b> Compare real-world COP against Daikin Altherma 3 (4–16 kW · W35), EHVX08S23EJ6V, or generic W35.",
+          "<b>SEPEMO H2 / H3 / H4 &amp; Season:</b> Separate tracking for unit, backup heater (BUH), external pumps, and heating season (Oct 1 – Apr 30).",
+          "<b>Building &amp; Diagnostics:</b> Heat loss (W/K), degree days (Kd), kWh/Kd, defrost loss (%), DHW share (%), short-cycling &amp; frequent-defrost alerts.",
+          "<b>Backfill &amp; Export:</b> Reconstruct up to 10 years of hourly LTS via <code>backfill_history</code> and export CSV/Markdown via <code>export_report</code>.",
+          "<b>6 Languages:</b> Full EN, NL, DE, FR, ES, PL support across integration and all 4 cards."
+        ],
+        cards_title: "The 4 Built-in Lovelace Cards",
+        cards_lead: "Automatically registered by the integration, each with a visual UI editor and automatic 6-language switching.",
+        cards: [
+          { name: "1. Status Banner (cop-monitor-banner-card)", desc: "Wide status banner showing mode, duration, Energy Integral (°min), live/daily power &amp; heat, Live COP, Today COP, and SCOP.", img: `${RAW}/cop-monitor-banner-card-preview.png`, yaml: "type: custom:cop-monitor-banner-card\nprefix: warmtepomp" },
+          { name: "2. KPI Card (cop-monitor-card)", desc: "Compact overview with color-coded Live COP, heat vs. power bars, ΔT, Carnot/exergy, H2/Heating/DHW COP, savings, and starts.", img: `${RAW}/cop-monitor-card-preview.png`, yaml: "type: custom:cop-monitor-card\nprefix: warmtepomp" },
+          { name: "3. Heating Curve &amp; YoY (cop-monitor-curve-card)", desc: "Interactive scatter &amp; trend chart with clickable legend, dual auto-scaling Y-axes, crosshair tooltip, zoom, and period/YoY comparison.", img: `${RAW}/cop-monitor-curve-card-dynamic.jpg`, yaml: "type: custom:cop-monitor-curve-card\nprefix: warmtepomp" },
+          { name: "4. Live Schematic (cop-monitor-flow-card)", desc: "Smoothly animated SVG schematic with outdoor unit, hydrobox, 3-way valve, floor heating, DHW tank, and universal auto-detection.", img: `${RAW}/cop-monitor-flow-card-preview.png`, yaml: "type: custom:cop-monitor-flow-card\nprefix: warmtepomp\ngrid_options:\n  columns: full" }
+        ],
+        ent_title: "Sensors, Diagnostics & Services",
+        ent_lead: "All entities created per heat pump unit plus the 3 built-in services.",
+        sensor_hdr: ["Entity / Group", "Type", "Unit", "Description"],
+        sensors: [
+          ["Live COP", "sensor", "—", "Instantaneous COP with full diagnostic attributes (W, ΔT, Carnot, exergy, EI, entities)."],
+          ["Daily / Monthly / Total / Season SCOP", "sensor", "—", "Weighted energy ratios (H2, H3, Heating, DHW, Cooling SEER)."],
+          ["Daily Electric / Thermal / BUH / Defrost", "sensor", "kWh", "Persistent total_increasing energy counters with midnight rollover."],
+          ["Exergy Efficiency &amp; Energy Integral", "sensor", "% / °min", "Percentage of theoretical Carnot COP and heating degree-minutes."],
+          ["Compressor Starts &amp; Avg Runtime", "sensor", "count / min", "Daily compressor starts and average active runtime per start."],
+          ["Building Heat Loss &amp; Degree Days", "sensor", "W/K · Kd · kWh/Kd", "Time-weighted building heat loss coefficient and normalized daily consumption."],
+          ["Defrost Loss &amp; DHW Share", "sensor", "%", "Percentage of active runtime in defrost and energy share spent on DHW."],
+          ["Spec Performance Score", "sensor", "%", "Live COP as percentage of the factory reference curve at current outside temp."],
+          ["Daily &amp; Live Cost per kWh Heat / Gas Savings", "sensor", "€/kWh · €", "Instantaneous and daily heat cost + savings vs. gas boiler (8.8 kWh/m³)."],
+          ["Short-Cycling &amp; Frequent Defrost", "binary_sensor", "problem", "Alerts when avg runtime &lt; 18 min (&ge; 4 starts) or defrost loss &ge; 12%."],
+          ["Reset Daily / Reset All SCOP", "button", "—", "Safely reset daily or cumulative counters to 0."]
+        ],
+        svc_hdr: ["Service", "Purpose", "Key Parameters"],
+        services: [
+          ["cop_monitor.simulate_sample", "Dry-run test without touching real entities", "power_w, buh_power_w, thermal_power_w, flow_l_min, supply_temp_c, return_temp_c, duration_seconds"],
+          ["cop_monitor.backfill_history", "Reconstruct up to 10 years of hourly LTS from Recorder", "days (1–3650), import_statistics, fallback_power_entity, room_temp_entity"],
+          ["cop_monitor.export_report", "Export heating season summary &amp; 1°C bins", "format (markdown / csv), save_to_www (true/false)"]
+        ],
+        calc_title: "Interactive Formula Calculator",
+        calc_lead: "Enter your own measurements on the left and inspect every formula evaluated live on the right.",
+        rm_title: "Architecture RFCs & Roadmap",
+        rm_lead: "Planned extensions for Smart Heatpump & Energy Control (all starting with >= 14 days of Shadow Mode).",
+        roadmap: [
+          { title: "EPIC #20 — Smart Heatpump &amp; Energy Control", desc: "Central write layer: <code>effective_offset = clamp(base_autotuner + price_optimizer, -3.5, +3.5)</code>. Hardware safety (defrost, legionella, freeze, T_min) always overrides price.", url: "https://github.com/EvertJob/ha-cop-monitor/issues/20", link: "View EPIC #20" },
+          { title: "RFC-001 (#18) — Thermal Battery &amp; Price Optimizer", desc: "Schedules heating-curve offset (±1.5 to 2.0 °C) and DHW on lowest <code>HeatPrice(t) = ElecPrice(t) / COP_hat(t)</code>, with 20m Easee Equalizer anti-hunting lockout.", url: "https://github.com/EvertJob/ha-cop-monitor/issues/18", link: "View RFC-001" },
+          { title: "RFC-002 (#19) — Heating Curve Autotuner", desc: "Clean-hour filter (no defrost/DHW/solar &lt; 100 W/m²) tuning base curve offset max 1×/24h by ±0.5 °C (clamp ±3.0 °C) with Plotly scatterplot.", url: "https://github.com/EvertJob/ha-cop-monitor/issues/19", link: "View RFC-002" },
+          { title: "Backlog (v3.3+ / v4.0) — Multi-Brand &amp; HACS Default", desc: "Add Weheat, Mitsubishi Ecodan, Vaillant, and Panasonic curves to <code>specs.py</code>, EMHASS COP-bin export, and HACS Default submission.", url: "https://github.com/EvertJob/ha-cop-monitor/blob/main/docs/ROADMAP.md", link: "View Full Roadmap" }
+        ],
+        footer: "COP Monitor for Home Assistant · Open-source MIT License · EvertJob/ha-cop-monitor",
+        c_sec1: "1. Thermal & Flow", c_flow: "Water flow rate", c_flow_sub: "L/min or m³/h",
+        c_tsup: "Supply temperature", c_tret: "Return temperature", c_tgoal: "Supply setpoint", c_tgoal_sub: "For Energy Integral (°C)",
+        c_comp: "Water compensation ρ(T)·cₚ(T)", c_mancap: "Manual factor", c_mancap_sub: "Wh/(L·K) (glycol)",
+        c_sec2: "2. Electric Power (SEPEMO)", c_ph2: "Unit / Compressor (H2)", c_pbuh: "Backup heater / BUH (H3)",
+        c_paux: "External pump (H4)", c_dt: "Time step Δt", c_dt_sub: "Seconds (trapezoidal)",
+        c_sec3: "3. Environment & Daily Totals", c_tout: "Outside temperature", c_troom: "Room temperature",
+        c_eth: "Daily heat output", c_eheat: "Daily heating electricity", c_edhw: "Daily DHW electricity",
+        c_def: "Defrost / Active min", c_def_sub: "min / min today", c_starts: "Compressor starts today",
+        c_prices: "Elec. / Gas price", c_prices_sub: "€/kWh · €/m³",
+        c_p1: "Example 5 °C", c_p2: "Frost -7 °C + BUH",
+      },
+      nl: {
+        nav_overview: "Overzicht", nav_cards: "4 Kaarten", nav_entities: "Entiteiten & Services",
+        nav_calc: "Rekenmachine", nav_roadmap: "RFC's & Roadmap",
+        ov_title: "Event-Driven Warmtepomp COP & SCOP Monitor",
+        ov_lead: "Gebouwd volgens het SEPEMO-raamwerk (H2, H3, H4) met fabriekscurves (Daikin Altherma W35 incl. EHVX08S23EJ6V), Energy Integral (°min), warmteverlies (W/K), graaddagen (Kd), historische backfill, jaar-op-jaar vergelijking en 6-talige Lovelace-kaarten.",
+        lnk_repo: "GitHub Repository", lnk_manual: "Technische Handleiding", lnk_project: "GitHub Project #3", lnk_releases: "Releases",
+        features: [
+          "<b>Auto-detectie:</b> Scant Home Assistant op vermogen, flow, temperaturen, modus, defrost, stille modus en stroomprijs.",
+          "<b>Fabrieksspecs (specs.py):</b> Vergelijk je praktijk-COP met Daikin Altherma 3 (4–16 kW · W35), EHVX08S23EJ6V of algemene W35.",
+          "<b>SEPEMO H2 / H3 / H4 &amp; Seizoen:</b> Aparte meting voor unit, BUH, externe pompen en stookseizoen (1 okt – 30 apr).",
+          "<b>Gebouw &amp; Diagnose:</b> Warmteverlies (W/K), graaddagen (Kd), kWh/Kd, defrost-verlies (%), tapwater-aandeel (%), pendel- &amp; defrost-alerts.",
+          "<b>Backfill &amp; Export:</b> Reconstrueer tot 10 jaar uurhistorie via <code>backfill_history</code> en exporteer CSV/Markdown via <code>export_report</code>.",
+          "<b>6 Talen:</b> Volledige NL, EN, DE, FR, ES en PL ondersteuning in de integratie én alle 4 de kaarten."
+        ],
+        cards_title: "De 4 Ingebouwde Lovelace-kaarten",
+        cards_lead: "Automatisch geregistreerd door de integratie, elk met een eigen visuele editor en 6-talige omschakeling.",
+        cards: [
+          { name: "1. Status Banner (cop-monitor-banner-card)", desc: "Brede status-banner met bedrijfsstatus, duur, Energy Integral (°min), opname/afgifte, COP Actueel, COP Vandaag en SCOP.", img: `${RAW}/cop-monitor-banner-card-preview.png`, yaml: "type: custom:cop-monitor-banner-card\nprefix: warmtepomp" },
+          { name: "2. KPI-kaart (cop-monitor-card)", desc: "Compact overzicht met kleurgecodeerde Live COP, warmte/stroom-balken, ΔT, Carnot/exergie, H2/Verwarming/DHW COP, besparing en starts.", img: `${RAW}/cop-monitor-card-preview.png`, yaml: "type: custom:cop-monitor-card\nprefix: warmtepomp" },
+          { name: "3. Stooklijn &amp; Jaarvergelijking (cop-monitor-curve-card)", desc: "Interactieve scatter- &amp; trendgrafiek met klikbare legenda, dynamische Y-assen, crosshair-tooltip, zoom en periode-/jaarvergelijking.", img: `${RAW}/cop-monitor-curve-card-dynamic.jpg`, yaml: "type: custom:cop-monitor-curve-card\nprefix: warmtepomp" },
+          { name: "4. Live Warmtepompschema (cop-monitor-flow-card)", desc: "Vloeiend geanimeerd SVG-schema met buitenunit, hydrobox, 3-wegklep, vloerverwarming, DHW-boiler en universele detectie.", img: `${RAW}/cop-monitor-flow-card-preview.png`, yaml: "type: custom:cop-monitor-flow-card\nprefix: warmtepomp\ngrid_options:\n  columns: full" }
+        ],
+        ent_title: "Sensoren, Diagnose & Services",
+        ent_lead: "Alle entiteiten die per warmtepomp worden aangemaakt plus de 3 ingebouwde services.",
+        sensor_hdr: ["Entiteit / Groep", "Type", "Eenheid", "Beschrijving"],
+        sensors: [
+          ["Live COP", "sensor", "—", "Actuele COP met diagnostische attributen (W, ΔT, Carnot, exergie, EI, gekoppelde entiteiten)."],
+          ["Dag / Maand / Totaal / Stookseizoen SCOP", "sensor", "—", "Gewogen energieverhoudingen (H2, H3, Verwarming, Tapwater, Koelen SEER)."],
+          ["Dagelijks Elektrisch / Warmte / BUH / Defrost", "sensor", "kWh", "Persistente total_increasing energietellers met middernacht-rollover."],
+          ["Exergetisch rendement &amp; Energy Integral", "sensor", "% / °min", "Percentage van theoretische Carnot-COP en graadminuten."],
+          ["Compressorstarts &amp; Gem. looptijd", "sensor", "aantal / min", "Aantal starts vandaag en gemiddelde actieve looptijd per start."],
+          ["Warmteverlies &amp; Graaddagen", "sensor", "W/K · Kd · kWh/Kd", "Tijdgewogen warmteverliescoëfficiënt en genormaliseerd verbruik per graaddag."],
+          ["Defrost-verlies &amp; Tapwater-aandeel", "sensor", "%", "Percentage actieve tijd in defrost en energie-aandeel voor tapwater."],
+          ["Prestatiescore t.o.v. spec", "sensor", "%", "Live COP als percentage van de fabriekscurve bij de huidige buitentemperatuur."],
+          ["Dag- &amp; Live kosten per kWh warmte / Besparing", "sensor", "€/kWh · €", "Actuele en dagelijkse warmteprijs + besparing t.o.v. aardgas (8,8 kWh/m³)."],
+          ["Pendel-detectie &amp; Frequente defrost", "binary_sensor", "problem", "Melding bij gem. looptijd &lt; 18 min (&ge; 4 starts) of defrost-verlies &ge; 12%."],
+          ["Reset dagtellers / Reset alle SCOP-tellers", "button", "—", "Zet dag- of cumulatieve tellers veilig terug op 0."]
+        ],
+        svc_hdr: ["Service", "Doel", "Belangrijkste parameters"],
+        services: [
+          ["cop_monitor.simulate_sample", "Dry-run test zonder echte entiteiten te wijzigen", "power_w, buh_power_w, thermal_power_w, flow_l_min, supply_temp_c, return_temp_c, duration_seconds"],
+          ["cop_monitor.backfill_history", "Reconstrueer tot 10 jaar uurstatistieken uit Recorder", "days (1–3650), import_statistics, fallback_power_entity, room_temp_entity"],
+          ["cop_monitor.export_report", "Exporteer stookseizoen &amp; 1°C-bins", "format (markdown / csv), save_to_www (true/false)"]
+        ],
+        calc_title: "Interactieve Formule-Rekenmachine",
+        calc_lead: "Vul links je eigen meetwaarden in en bekijk rechts direct elke formule met jouw getallen doorgerekend.",
+        rm_title: "Architectuur RFC's & Roadmap",
+        rm_lead: "Geplande uitbreidingen voor Smart Heatpump & Energy Control (alles start verplicht >= 14 dagen in Shadow Mode).",
+        roadmap: [
+          { title: "EPIC #20 — Smart Heatpump &amp; Energy Control", desc: "Eén centrale schrijflaag: <code>effectieve_offset = clamp(basis_autotuner + prijs_optimizer, -3.5, +3.5)</code>. Hardware-veiligheid (defrost, legionella, vorst, T_min) wint altijd.", url: "https://github.com/EvertJob/ha-cop-monitor/issues/20", link: "Bekijk EPIC #20" },
+          { title: "RFC-001 (#18) — Thermische Batterij &amp; Prijs-Optimizer", desc: "Stuurt stooklijn-offset (±1,5 à 2,0 °C) en DHW op laagste <code>Warmteprijs(t) = Stroomprijs(t) / COP_hat(t)</code>, met 20m Easee Equalizer anti-dans lockout.", url: "https://github.com/EvertJob/ha-cop-monitor/issues/18", link: "Bekijk RFC-001" },
+          { title: "RFC-002 (#19) — Stooklijn-Autotuner", desc: "Schone-uren-filter (geen defrost/DHW/zon &lt; 100 W/m²) stuurt basiscurve max 1×/24u met ±0,5 °C (clamp ±3,0 °C) + Plotly scatterplot.", url: "https://github.com/EvertJob/ha-cop-monitor/issues/19", link: "Bekijk RFC-002" },
+          { title: "Backlog (v3.3+ / v4.0) — Multi-merk &amp; HACS Default", desc: "Curves voor Weheat, Mitsubishi Ecodan, Vaillant en Panasonic in <code>specs.py</code>, EMHASS-export en HACS Default-opname.", url: "https://github.com/EvertJob/ha-cop-monitor/blob/main/docs/ROADMAP.md", link: "Bekijk Volledige Roadmap" }
+        ],
+        footer: "COP Monitor for Home Assistant · Open-source MIT Licentie · EvertJob/ha-cop-monitor",
+        c_sec1: "1. Thermisch & Flow", c_flow: "Waterdebiet", c_flow_sub: "L/min of m³/h",
+        c_tsup: "Aanvoertemperatuur", c_tret: "Retourtemperatuur", c_tgoal: "Aanvoer setpoint", c_tgoal_sub: "Voor Energy Integral (°C)",
+        c_comp: "Watercompensatie ρ(T)·cₚ(T)", c_mancap: "Handmatige factor", c_mancap_sub: "Wh/(L·K) (glycol)",
+        c_sec2: "2. Elektrisch vermogen (SEPEMO)", c_ph2: "Unit / Compressor (H2)", c_pbuh: "BUH / Bijverwarming (H3)",
+        c_paux: "Externe pomp (H4)", c_dt: "Tijdstap Δt", c_dt_sub: "Seconden (trapezium)",
+        c_sec3: "3. Omgeving & Dagtotalen", c_tout: "Buitentemperatuur", c_troom: "Binnentemperatuur",
+        c_eth: "Warmteopbrengst dag", c_eheat: "Stroom verwarming dag", c_edhw: "Stroom tapwater dag",
+        c_def: "Defrost / Actief min", c_def_sub: "min / min vandaag", c_starts: "Compressorstarts dag",
+        c_prices: "Stroom / Gasprijs", c_prices_sub: "€/kWh · €/m³",
+        c_p1: "Voorbeeld 5 °C", c_p2: "Vorst -7 °C + BUH",
+      }
+    };
+
+    const urlLang = new URLSearchParams(location.search).get("lang");
+    let lang = (urlLang === "nl" || urlLang === "en") ? urlLang : (localStorage.getItem("cop_lang") || "en");
+
+    const state = {
+      flow: 16.0, flowUnit: "lmin", tSup: 35.0, tRet: 30.0, tGoal: 34.0,
+      waterComp: true, manualCap: 1.163, pH2: 1350, pBuh: 0, pAux: 0, dtSec: 300,
+      tOut: 5.0, tRoom: 20.5, eThDay: 42.0, eHeatDay: 10.5, eDhwDay: 1.8,
+      defMin: 18, actMin: 480, starts: 6, elecPrice: 0.28, gasPrice: 1.30
+    };
+
+    const fmt = (n, d = 2) => {
+      if (!Number.isFinite(n)) return "—";
+      const s = n.toFixed(d);
+      return lang === "nl" ? s.replace(".", ",") : s;
+    };
     const v = (txt) => `<span class="v">${txt}</span>`;
 
-    function calc() {
-      const rawFlow = parseFloat(el.flow.value) || 0;
-      const flowLmin = el.flowUnit.value === "m3h" ? (rawFlow * 1000) / 60 : rawFlow;
-      const tSup = parseFloat(el.tSup.value) || 0;
-      const tRet = parseFloat(el.tRet.value) || 0;
-      const tGoal = parseFloat(el.tGoal.value) || 0;
-      const waterComp = el.waterComp.checked;
-      document.getElementById("manualCapRow").style.display = waterComp ? "none" : "grid";
-      const manualCap = parseFloat(el.manualCap.value) || 1.163;
+    function renderStatic() {
+      const c = CONTENT[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("btnEn").classList.toggle("active", lang === "en");
+      document.getElementById("btnNl").classList.toggle("active", lang === "nl");
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const k = el.dataset.i18n;
+        if (c[k] !== undefined) el.textContent = c[k];
+      });
+      document.getElementById("featList").innerHTML = c.features.map((f) => `<li>${f}</li>`).join("");
+      document.getElementById("cardsGrid").innerHTML = c.cards.map((cd) => `
+        <article class="panel card-preview">
+          <h3>${cd.name}</h3>
+          <p>${cd.desc}</p>
+          <img src="${cd.img}" alt="${cd.name}" loading="lazy" />
+          <pre>${cd.yaml}</pre>
+        </article>`).join("");
+      document.getElementById("sensorTable").innerHTML =
+        `<thead><tr>${c.sensor_hdr.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+        c.sensors.map((r) => `<tr><td><b>${r[0]}</b></td><td><code>${r[1]}</code></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("") +
+        `</tbody>`;
+      document.getElementById("serviceTable").innerHTML =
+        `<thead><tr>${c.svc_hdr.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+        c.services.map((r) => `<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td><code>${r[2]}</code></td></tr>`).join("") +
+        `</tbody>`;
+      document.getElementById("roadmapGrid").innerHTML = c.roadmap.map((rm) => `
+        <article class="panel">
+          <h3 style="margin:0 0 6px; font-size:15.5px;">${rm.title}</h3>
+          <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">${rm.desc}</p>
+          <a class="pill-link" href="${rm.url}" target="_blank" rel="noopener">${rm.link} →</a>
+        </article>`).join("");
 
-      const tAvg = (tSup + tRet) / 2;
+      renderCalcInputs();
+      calc();
+    }
+
+    function renderCalcInputs() {
+      const c = CONTENT[lang];
+      document.getElementById("calcInputs").innerHTML = `
+        <div class="sec-title">${c.c_sec1}</div>
+        <div class="field"><label>${c.c_flow}<small>${c.c_flow_sub}</small></label>
+          <div class="input-group"><input id="flow" type="number" step="0.1" value="${state.flow}"/><select id="flowUnit"><option value="lmin" ${state.flowUnit==="lmin"?"selected":""}>L/min</option><option value="m3h" ${state.flowUnit==="m3h"?"selected":""}>m³/h</option></select></div></div>
+        <div class="field"><label>${c.c_tsup}<small>°C</small></label><input id="tSup" type="number" step="0.1" value="${state.tSup}"/></div>
+        <div class="field"><label>${c.c_tret}<small>°C</small></label><input id="tRet" type="number" step="0.1" value="${state.tRet}"/></div>
+        <div class="field"><label>${c.c_tgoal}<small>${c.c_tgoal_sub}</small></label><input id="tGoal" type="number" step="0.1" value="${state.tGoal}"/></div>
+        <div class="check-row"><label for="waterComp">${c.c_comp}</label><input id="waterComp" type="checkbox" ${state.waterComp?"checked":""}/></div>
+        <div class="field" id="manualCapRow" style="display:${state.waterComp?"none":"grid"};"><label>${c.c_mancap}<small>${c.c_mancap_sub}</small></label><input id="manualCap" type="number" step="0.001" value="${state.manualCap}"/></div>
+
+        <div class="sec-title">${c.c_sec2}</div>
+        <div class="field"><label>${c.c_ph2}<small>W</small></label><input id="pH2" type="number" step="10" value="${state.pH2}"/></div>
+        <div class="field"><label>${c.c_pbuh}<small>W</small></label><input id="pBuh" type="number" step="10" value="${state.pBuh}"/></div>
+        <div class="field"><label>${c.c_paux}<small>W</small></label><input id="pAux" type="number" step="5" value="${state.pAux}"/></div>
+        <div class="field"><label>${c.c_dt}<small>${c.c_dt_sub}</small></label><input id="dtSec" type="number" step="10" value="${state.dtSec}"/></div>
+
+        <div class="sec-title">${c.c_sec3}</div>
+        <div class="field"><label>${c.c_tout}<small>°C</small></label><input id="tOut" type="number" step="0.1" value="${state.tOut}"/></div>
+        <div class="field"><label>${c.c_troom}<small>°C</small></label><input id="tRoom" type="number" step="0.1" value="${state.tRoom}"/></div>
+        <div class="field"><label>${c.c_eth}<small>kWh</small></label><input id="eThDay" type="number" step="0.1" value="${state.eThDay}"/></div>
+        <div class="field"><label>${c.c_eheat}<small>kWh</small></label><input id="eHeatDay" type="number" step="0.1" value="${state.eHeatDay}"/></div>
+        <div class="field"><label>${c.c_edhw}<small>kWh</small></label><input id="eDhwDay" type="number" step="0.1" value="${state.eDhwDay}"/></div>
+        <div class="field"><label>${c.c_def}<small>${c.c_def_sub}</small></label><div class="input-group"><input id="defMin" type="number" step="1" value="${state.defMin}"/><input id="actMin" type="number" step="10" value="${state.actMin}"/></div></div>
+        <div class="field"><label>${c.c_starts}</label><input id="starts" type="number" step="1" value="${state.starts}"/></div>
+        <div class="field"><label>${c.c_prices}<small>${c.c_prices_sub}</small></label><div class="input-group"><input id="elecPrice" type="number" step="0.01" value="${state.elecPrice}"/><input id="gasPrice" type="number" step="0.01" value="${state.gasPrice}"/></div></div>
+
+        <div class="btn-row">
+          <button type="button" id="presetMild">${c.c_p1}</button>
+          <button type="button" id="presetCold">${c.c_p2}</button>
+        </div>
+      `;
+
+      Object.keys(state).forEach((k) => {
+        const inp = document.getElementById(k);
+        if (!inp) return;
+        const handler = () => {
+          state[k] = inp.type === "checkbox" ? inp.checked : (k === "flowUnit" ? inp.value : parseFloat(inp.value) || 0);
+          if (k === "waterComp") {
+            document.getElementById("manualCapRow").style.display = state.waterComp ? "none" : "grid";
+          }
+          calc();
+        };
+        inp.addEventListener("input", handler);
+        inp.addEventListener("change", handler);
+      });
+
+      document.getElementById("presetMild").addEventListener("click", () => {
+        Object.assign(state, { flowUnit: "lmin", flow: 16.0, tSup: 35.0, tRet: 30.0, tGoal: 34.0, pH2: 1350, pBuh: 0, pAux: 0, tOut: 5.0, tRoom: 20.5 });
+        renderCalcInputs(); calc();
+      });
+      document.getElementById("presetCold").addEventListener("click", () => {
+        Object.assign(state, { flowUnit: "lmin", flow: 18.5, tSup: 42.0, tRet: 36.5, tGoal: 43.0, pH2: 2450, pBuh: 1500, pAux: 0, tOut: -7.0, tRoom: 20.0 });
+        renderCalcInputs(); calc();
+      });
+    }
+
+    function calc() {
+      const flowLmin = state.flowUnit === "m3h" ? (state.flow * 1000) / 60 : state.flow;
+      const tAvg = (state.tSup + state.tRet) / 2;
       const tClamped = Math.max(0, Math.min(90, tAvg));
       const rho = 1.0001 - 0.000045 * tClamped - 0.0000037 * tClamped * tClamped;
       const cp = 4.217 - 0.0022 * tClamped + 0.000028 * tClamped * tClamped;
-      const cEff = waterComp ? (rho * cp) / 3.6 : manualCap;
+      const cEff = state.waterComp ? (rho * cp) / 3.6 : state.manualCap;
 
-      const deltaT = tSup - tRet;
+      const deltaT = state.tSup - state.tRet;
       const qW = flowLmin * 60 * cEff * deltaT;
       const qKw = qW / 1000;
-
-      const pH2 = Math.max(0, parseFloat(el.pH2.value) || 0);
-      const pBuh = Math.max(0, parseFloat(el.pBuh.value) || 0);
-      const pAux = Math.max(0, parseFloat(el.pAux.value) || 0);
-      const pTot = pH2 + pBuh + pAux;
-
-      const dtSec = Math.max(0, parseFloat(el.dtSec.value) || 0);
-      const dElecKwh = (pTot * dtSec) / 3600000;
-      const dThKwh = (Math.max(0, qW) * dtSec) / 3600000;
-
+      const pTot = Math.max(0, state.pH2) + Math.max(0, state.pBuh) + Math.max(0, state.pAux);
+      const dElecKwh = (pTot * state.dtSec) / 3600000;
+      const dThKwh = (Math.max(0, qW) * state.dtSec) / 3600000;
       const liveCop = pTot > 0 && qW > 0 ? qW / pTot : null;
-      const tOut = parseFloat(el.tOut.value) || 0;
-      const tRoom = parseFloat(el.tRoom.value) || 0;
-
-      const carnotCop = tSup > tOut ? (tSup + 273.15) / (tSup - tOut) : null;
+      const carnotCop = state.tSup > state.tOut ? (state.tSup + 273.15) / (state.tSup - state.tOut) : null;
       const exergyPct = liveCop && carnotCop ? (liveCop / carnotCop) * 100 : null;
-      const eiDelta = (tSup - tGoal) * (dtSec / 60);
-
-      const dTRoomOut = tRoom - tOut;
+      const eiDelta = (state.tSup - state.tGoal) * (state.dtSec / 60);
+      const dTRoomOut = state.tRoom - state.tOut;
       const heatLossWK = dTRoomOut >= 3 && qW > 0 ? qW / dTRoomOut : null;
       const heatLossMinus10 = heatLossWK !== null ? (heatLossWK * 30) / 1000 : null;
-
-      const eThDay = Math.max(0, parseFloat(el.eThDay.value) || 0);
-      const eHeatDay = Math.max(0, parseFloat(el.eHeatDay.value) || 0);
-      const eDhwDay = Math.max(0, parseFloat(el.eDhwDay.value) || 0);
-      const eTotDay = eHeatDay + eDhwDay;
-      const dayCop = eTotDay > 0 ? eThDay / eTotDay : null;
-
-      const hdd = Math.max(0, 18 - tOut);
-      const kwhPerHdd = hdd >= 0.5 ? eHeatDay / hdd : null;
-
-      const defMin = Math.max(0, parseFloat(el.defMin.value) || 0);
-      const actMin = Math.max(0, parseFloat(el.actMin.value) || 0);
-      const defLossPct = actMin > 0 ? (defMin / actMin) * 100 : 0;
-      const dhwSharePct = eTotDay > 0 ? (eDhwDay / eTotDay) * 100 : null;
-      const starts = Math.max(0, parseFloat(el.starts.value) || 0);
-      const avgRun = starts > 0 ? actMin / starts : null;
-
-      const elecPrice = Math.max(0, parseFloat(el.elecPrice.value) || 0);
-      const gasPrice = Math.max(0, parseFloat(el.gasPrice.value) || 0);
-      const dayCost = eTotDay * elecPrice;
-      const costPerKwhHeat = eThDay > 0 ? dayCost / eThDay : null;
-      const gasEquivCost = (eThDay / 8.8) * gasPrice;
+      const eTotDay = state.eHeatDay + state.eDhwDay;
+      const dayCop = eTotDay > 0 ? state.eThDay / eTotDay : null;
+      const hdd = Math.max(0, 18 - state.tOut);
+      const kwhPerHdd = hdd >= 0.5 ? state.eHeatDay / hdd : null;
+      const defLossPct = state.actMin > 0 ? (state.defMin / state.actMin) * 100 : 0;
+      const dhwSharePct = eTotDay > 0 ? (state.eDhwDay / eTotDay) * 100 : null;
+      const avgRun = state.starts > 0 ? state.actMin / state.starts : null;
+      const dayCost = eTotDay * state.elecPrice;
+      const costPerKwhHeat = state.eThDay > 0 ? dayCost / state.eThDay : null;
+      const liveHeatCost = liveCop ? state.elecPrice / liveCop : null;
+      const gasEquivCost = (state.eThDay / 8.8) * state.gasPrice;
       const gasSaving = gasEquivCost - dayCost;
 
+      const nl = lang === "nl";
       const cards = [
         {
-          title: "1. Eenheidsnormalisatie & Watercompensatie (ρ · cₚ)",
+          title: nl ? "1. Eenheidsnormalisatie & Watercompensatie (ρ · cₚ)" : "1. Unit Normalization & Water Compensation (ρ · cₚ)",
           res: `${fmt(flowLmin, 2)} L/min · C_eff = ${fmt(cEff, 4)} Wh/(L·K)`,
-          sym: "T_gem = (T_aanvoer + T_retour) / 2   |   C_eff = (ρ(T_gem) · c_p(T_gem)) / 3,6",
-          live: `T_gem = (${v(fmt(tSup, 1))} + ${v(fmt(tRet, 1))}) / 2 = ${v(fmt(tAvg, 1))} °C → ρ = ${v(fmt(rho, 4))}, c_p = ${v(fmt(cp, 3))} → C_eff = ${v(fmt(cEff, 4))} Wh/(L·K)`,
-          note: waterComp ? "Temperatuurcompensatie voor puur water staat aan." : "Handmatige factor actief (bijv. voor glycolmengsel).",
+          sym: nl ? "T_gem = (T_aanvoer + T_retour) / 2   |   C_eff = (ρ(T_gem) · c_p(T_gem)) / 3,6" : "T_avg = (T_supply + T_return) / 2   |   C_eff = (ρ(T_avg) · c_p(T_avg)) / 3.6",
+          live: `T_avg = (${v(fmt(state.tSup,1))} + ${v(fmt(state.tRet,1))}) / 2 = ${v(fmt(tAvg,1))} °C → ρ = ${v(fmt(rho,4))}, c_p = ${v(fmt(cp,3))} → C_eff = ${v(fmt(cEff,4))} Wh/(L·K)`,
+          note: nl ? (state.waterComp ? "Temperatuurcompensatie voor puur water staat aan." : "Handmatige factor actief (bijv. glycol).") : (state.waterComp ? "Pure-water temperature compensation enabled." : "Manual factor active (e.g. glycol)."),
         },
         {
-          title: "2. Thermisch vermogen (Q)",
+          title: nl ? "2. Thermisch vermogen (Q)" : "2. Thermal Power (Q)",
           res: `${fmt(qW, 0)} W (${fmt(qKw, 2)} kW)`,
-          sym: "Q_W = V̇_L/min × 60 × C_eff × (T_aanvoer − T_retour)",
-          live: `Q_W = ${v(fmt(flowLmin, 2))} × 60 × ${v(fmt(cEff, 4))} × (${v(fmt(tSup, 1))} − ${v(fmt(tRet, 1))}) = ${v(fmt(qW, 1))} W (${v(fmt(qKw, 2))} kW)`,
+          sym: nl ? "Q_W = V̇_L/min × 60 × C_eff × (T_aanvoer − T_retour)" : "Q_W = V̇_L/min × 60 × C_eff × (T_supply − T_return)",
+          live: `Q_W = ${v(fmt(flowLmin,2))} × 60 × ${v(fmt(cEff,4))} × (${v(fmt(state.tSup,1))} − ${v(fmt(state.tRet,1))}) = ${v(fmt(qW,1))} W (${v(fmt(qKw,2))} kW)`,
           note: `ΔT = ${fmt(deltaT, 2)} K`,
         },
         {
-          title: "3. SEPEMO Elektrisch vermogen & Live COP",
+          title: nl ? "3. SEPEMO Elektrisch vermogen & Live COP" : "3. SEPEMO Electric Power & Live COP",
           res: liveCop ? `COP ${fmt(liveCop, 2)}` : "COP —",
           sym: "P_el = P_H2 + P_BUH + P_aux   |   Live COP = Q_W / P_el",
-          live: `P_el = ${v(fmt(pH2, 0))} + ${v(fmt(pBuh, 0))} + ${v(fmt(pAux, 0))} = ${v(fmt(pTot, 0))} W   →   COP = ${v(fmt(qW, 1))} / ${v(fmt(pTot, 0))} = ${v(liveCop ? fmt(liveCop, 2) : "—")}`,
-          note: "H2 = alleen unit/compressor, H3 = incl. BUH, H4 = incl. externe pomp.",
+          live: `P_el = ${v(fmt(state.pH2,0))} + ${v(fmt(state.pBuh,0))} + ${v(fmt(state.pAux,0))} = ${v(fmt(pTot,0))} W   →   COP = ${v(fmt(qW,1))} / ${v(fmt(pTot,0))} = ${v(liveCop ? fmt(liveCop,2) : "—")}`,
+          note: nl ? "H2 = unit, H3 = incl. BUH, H4 = incl. externe pomp." : "H2 = unit, H3 = incl. BUH, H4 = incl. external pump.",
         },
         {
-          title: "4. Energie-integratie in deze stap (Δt)",
-          res: `${fmt(dThKwh, 3)} kWh warmte / ${fmt(dElecKwh, 3)} kWh stroom`,
-          sym: "ΔE_kWh = P_gem × (Δt / 3.600.000)",
-          live: `ΔE_th = ${v(fmt(Math.max(0, qW), 0))} × (${v(fmt(dtSec, 0))} / 3.600.000) = ${v(fmt(dThKwh, 4))} kWh   |   ΔE_el = ${v(fmt(pTot, 0))} × (${v(fmt(dtSec, 0))} / 3.600.000) = ${v(fmt(dElecKwh, 4))} kWh`,
-          note: "Bij echte metingen gebruikt COP Monitor het trapeziumgemiddelde (P_vorige + P_huidige) / 2.",
+          title: nl ? "4. Energie-integratie in deze stap (Δt)" : "4. Step Energy Integration (Δt)",
+          res: `${fmt(dThKwh, 3)} kWh ${nl ? "warmte" : "heat"} / ${fmt(dElecKwh, 3)} kWh ${nl ? "stroom" : "elec"}`,
+          sym: nl ? "ΔE_kWh = P_gem × (Δt / 3.600.000)" : "ΔE_kWh = P_avg × (Δt / 3,600,000)",
+          live: `ΔE_th = ${v(fmt(Math.max(0,qW),0))} × (${v(fmt(state.dtSec,0))} / 3600000) = ${v(fmt(dThKwh,4))} kWh   |   ΔE_el = ${v(fmt(pTot,0))} × (${v(fmt(state.dtSec,0))} / 3600000) = ${v(fmt(dElecKwh,4))} kWh`,
+          note: nl ? "Live metingen gebruiken de begrensde trapeziumregel." : "Live measurements use bounded trapezoidal integration.",
         },
         {
-          title: "5. Carnot-COP & Exergetisch rendement",
-          res: exergyPct ? `Carnot ${fmt(carnotCop, 2)} · Exergie ${fmt(exergyPct, 1)}%` : "—",
-          sym: "COP_Carnot = (T_aanvoer + 273,15) / (T_aanvoer − T_buiten)   |   η_ex = (Live COP / COP_Carnot) × 100%",
-          live: `COP_Carnot = (${v(fmt(tSup, 1))} + 273,15) / (${v(fmt(tSup, 1))} − ${v(fmt(tOut, 1))}) = ${v(carnotCop ? fmt(carnotCop, 2) : "—")}   →   η_ex = (${v(liveCop ? fmt(liveCop, 2) : "—")} / ${v(carnotCop ? fmt(carnotCop, 2) : "—")}) × 100% = ${v(exergyPct ? fmt(exergyPct, 1) + "%" : "—")}`,
-          note: "Praktijkwaarden voor lucht-water warmtepompen liggen meestal tussen 35% en 50% van Carnot.",
+          title: nl ? "5. Carnot-COP & Exergetisch rendement" : "5. Carnot COP & Exergy Efficiency",
+          res: exergyPct ? `Carnot ${fmt(carnotCop, 2)} · ${nl ? "Exergie" : "Exergy"} ${fmt(exergyPct, 1)}%` : "—",
+          sym: nl ? "COP_Carnot = (T_aanvoer + 273,15) / (T_aanvoer − T_buiten)   |   η_ex = (Live COP / COP_Carnot) × 100%" : "COP_Carnot = (T_supply + 273.15) / (T_supply − T_outside)   |   η_ex = (Live COP / COP_Carnot) × 100%",
+          live: `COP_Carnot = (${v(fmt(state.tSup,1))} + 273.15) / (${v(fmt(state.tSup,1))} − ${v(fmt(state.tOut,1))}) = ${v(carnotCop ? fmt(carnotCop,2) : "—")}   →   η_ex = ${v(exergyPct ? fmt(exergyPct,1) + "%" : "—")}`,
+          note: nl ? "Lucht-water praktijkwaarden liggen meestal tussen 35% en 50%." : "Typical air-to-water heat pumps achieve 35%–50% of Carnot.",
         },
         {
-          title: "6. Energy Integral (graadminuten-stap)",
+          title: nl ? "6. Energy Integral (graadminuten-stap)" : "6. Energy Integral (Degree-Minutes Step)",
           res: `${eiDelta >= 0 ? "+" : ""}${fmt(eiDelta, 1)} °min`,
-          sym: "ΔEI = (T_aanvoer − T_doel) × (Δt / 60)",
-          live: `ΔEI = (${v(fmt(tSup, 1))} − ${v(fmt(tGoal, 1))}) × (${v(fmt(dtSec, 0))} / 60) = ${v((eiDelta >= 0 ? "+" : "") + fmt(eiDelta, 1))} °min`,
-          note: "Wordt tijdens actief verwarmen opgeteld en begrensd tussen -300 en +300 °min.",
+          sym: nl ? "ΔEI = (T_aanvoer − T_doel) × (Δt / 60)" : "ΔEI = (T_supply − T_target) × (Δt / 60)",
+          live: `ΔEI = (${v(fmt(state.tSup,1))} − ${v(fmt(state.tGoal,1))}) × (${v(fmt(state.dtSec,0))} / 60) = ${v((eiDelta >= 0 ? "+" : "") + fmt(eiDelta,1))} °min`,
+          note: nl ? "Begrensd tussen -300 en +300 °min." : "Clamped between -300 and +300 °min.",
         },
         {
-          title: "7. Warmteverliescoëfficiënt (W/K) & schatting bij -10 °C",
+          title: nl ? "7. Warmteverliescoëfficiënt (W/K) & -10 °C schatting" : "7. Building Heat Loss (W/K) & -10 °C Estimate",
           res: heatLossWK ? `${fmt(heatLossWK, 1)} W/K · ${fmt(heatLossMinus10, 2)} kW @ -10°C` : "ΔT < 3 K",
-          sym: "H_verlies = Q_W / (T_kamer − T_buiten)   |   Q_-10°C = (H_verlies × 30) / 1000",
-          live: heatLossWK
-            ? `H_verlies = ${v(fmt(qW, 0))} / (${v(fmt(tRoom, 1))} − ${v(fmt(tOut, 1))}) = ${v(fmt(heatLossWK, 1))} W/K   →   Q_-10°C = (${v(fmt(heatLossWK, 1))} × 30) / 1000 = ${v(fmt(heatLossMinus10, 2))} kW`
-            : "Minimaal ΔT ≥ 3,0 K tussen binnen en buiten nodig.",
-          note: "In de integratie wordt dit tijdgewogen over het hele stookseizoen gemiddeld.",
+          sym: nl ? "H_verlies = Q_W / (T_kamer − T_buiten)   |   Q_-10°C = (H_verlies × 30) / 1000" : "H_loss = Q_W / (T_room − T_outside)   |   Q_-10°C = (H_loss × 30) / 1000",
+          live: heatLossWK ? `H = ${v(fmt(qW,0))} / (${v(fmt(state.tRoom,1))} − ${v(fmt(state.tOut,1))}) = ${v(fmt(heatLossWK,1))} W/K   →   Q_-10°C = ${v(fmt(heatLossMinus10,2))} kW` : (nl ? "Minimaal ΔT ≥ 3,0 K nodig." : "Requires ΔT ≥ 3.0 K."),
+          note: nl ? "In de integratie tijdgewogen over het hele stookseizoen." : "Time-weighted across the heating season in the integration.",
         },
         {
-          title: "8. Dag-SCOP, Graaddagen (Kd) & Verbruik per graaddag",
-          res: `${dayCop ? "Dag-COP " + fmt(dayCop, 2) : "—"} · ${fmt(hdd, 1)} Kd · ${kwhPerHdd ? fmt(kwhPerHdd, 3) + " kWh/Kd" : "—"}`,
-          sym: "HDD = max(0, 18,0 − T_buiten)   |   kWh/Kd = E_verwarming / HDD   |   Dag-COP = E_th / E_el",
-          live: `HDD = max(0, 18,0 − ${v(fmt(tOut, 1))}) = ${v(fmt(hdd, 2))} Kd   |   kWh/Kd = ${v(fmt(eHeatDay, 1))} / ${v(fmt(hdd, 2))} = ${v(kwhPerHdd ? fmt(kwhPerHdd, 3) : "—")} kWh/Kd   |   Dag-COP = ${v(fmt(eThDay, 1))} / ${v(fmt(eTotDay, 1))} = ${v(dayCop ? fmt(dayCop, 2) : "—")}`,
-          note: "Lagere kWh/Kd betekent een zuinigere dag of beter rendement bij vergelijkbaar weer.",
+          title: nl ? "8. Dag-SCOP, Graaddagen (Kd) & Verbruik per graaddag" : "8. Daily SCOP, Degree Days (Kd) & kWh/Kd",
+          res: `${dayCop ? (nl ? "Dag-COP " : "Day COP ") + fmt(dayCop, 2) : "—"} · ${fmt(hdd, 1)} Kd · ${kwhPerHdd ? fmt(kwhPerHdd, 3) + " kWh/Kd" : "—"}`,
+          sym: nl ? "HDD = max(0, 18,0 − T_buiten)   |   kWh/Kd = E_verwarming / HDD   |   Dag-COP = E_th / E_el" : "HDD = max(0, 18.0 − T_outside)   |   kWh/Kd = E_heating / HDD   |   Day COP = E_th / E_el",
+          live: `HDD = ${v(fmt(hdd,2))} Kd   |   kWh/Kd = ${v(fmt(state.eHeatDay,1))} / ${v(fmt(hdd,2))} = ${v(kwhPerHdd ? fmt(kwhPerHdd,3) : "—")}   |   COP = ${v(dayCop ? fmt(dayCop,2) : "—")}`,
+          note: nl ? "Lagere kWh/Kd betekent een zuinigere dag of hogere COP." : "Lower kWh/Kd means higher efficiency or better insulation.",
         },
         {
-          title: "9. Defrost-verlies, Tapwater-aandeel & Looptijd per start",
-          res: `Defrost ${fmt(defLossPct, 1)}% · DHW ${dhwSharePct !== null ? fmt(dhwSharePct, 1) + "%" : "—"} · ${avgRun ? fmt(avgRun, 1) + " min/start" : "—"}`,
-          sym: "Defrost% = (t_defrost / t_actief) × 100%   |   DHW% = E_DHW / (E_verwarming + E_DHW) × 100%",
-          live: `Defrost = (${v(fmt(defMin, 0))} / ${v(fmt(actMin, 0))}) × 100% = ${v(fmt(defLossPct, 1))}%   |   DHW = (${v(fmt(eDhwDay, 1))} / ${v(fmt(eTotDay, 1))}) × 100% = ${v(dhwSharePct !== null ? fmt(dhwSharePct, 1) + "%" : "—")}   |   Looptijd = ${v(fmt(actMin, 0))} / ${v(fmt(starts, 0))} = ${v(avgRun ? fmt(avgRun, 1) + " min" : "—")}`,
-          note: "Korte looptijden (< 20 min/start) wijzen vaak op pendelen.",
+          title: nl ? "9. Defrost-verlies, Tapwater-aandeel & Looptijd" : "9. Defrost Loss, DHW Share & Avg Runtime",
+          res: `Defrost ${fmt(defLossPct, 1)}% · DHW ${dhwSharePct !== null ? fmt(dhwSharePct, 1) + "%" : "—"} · ${avgRun ? fmt(avgRun, 1) + " min" : "—"}`,
+          sym: "Defrost% = (t_defrost / t_active) × 100%   |   DHW% = E_DHW / (E_heating + E_DHW) × 100%",
+          live: `Defrost = ${v(fmt(defLossPct,1))}%   |   DHW = ${v(dhwSharePct !== null ? fmt(dhwSharePct,1) + "%" : "—")}   |   ${nl ? "Looptijd" : "Avg run"} = ${v(avgRun ? fmt(avgRun,1) + " min" : "—")}`,
+          note: nl ? "Looptijden < 18 min wijzen vaak op pendelen." : "Average runtimes < 18 min indicate short-cycling.",
         },
         {
-          title: "10. Kosten per kWh warmte & Besparing t.o.v. aardgas",
-          res: `${costPerKwhHeat ? "€ " + fmt(costPerKwhHeat, 3) + "/kWh" : "—"} · Besparing € ${fmt(gasSaving, 2)}`,
-          sym: "Kosten/kWh = (E_el × stroomprijs) / E_th   |   Besparing = ((E_th / 8,8) × gasprijs) − dagkosten",
-          live: `Dagkosten = ${v(fmt(eTotDay, 1))} × €${v(fmt(elecPrice, 2))} = €${v(fmt(dayCost, 2))} → €${v(costPerKwhHeat ? fmt(costPerKwhHeat, 3) : "—")}/kWh warmte   |   Gas-equiv = (${v(fmt(eThDay, 1))} / 8,8) × €${v(fmt(gasPrice, 2))} = €${v(fmt(gasEquivCost, 2))} → Besparing = €${v(fmt(gasSaving, 2))}`,
-          note: "Uitgaande van 8,8 kWh nuttige warmte per m³ aardgas bij een HR-combiketel.",
+          title: nl ? "10. Live Warmteprijs, Dagkosten & Gasbesparing" : "10. Live Heat Cost, Daily Cost & Gas Savings",
+          res: `${liveHeatCost ? "Live €" + fmt(liveHeatCost, 3) + "/kWh" : "—"} · ${nl ? "Besparing" : "Saved"} €${fmt(gasSaving, 2)}`,
+          sym: nl ? "Live €/kWh = stroomprijs / Live COP   |   Besparing = ((E_th / 8,8) × gasprijs) − dagkosten" : "Live €/kWh = elec_price / Live COP   |   Savings = ((E_th / 8.8) × gas_price) − daily_cost",
+          live: `Live = €${v(fmt(state.elecPrice,2))} / ${v(liveCop ? fmt(liveCop,2) : "—")} = €${v(liveHeatCost ? fmt(liveHeatCost,3) : "—")}/kWh   |   ${nl ? "Dag" : "Day"} = €${v(costPerKwhHeat ? fmt(costPerKwhHeat,3) : "—")}/kWh   |   ${nl ? "Bespaard" : "Saved"} = €${v(fmt(gasSaving,2))}`,
+          note: nl ? "Uitgaande van 8,8 kWh nuttige warmte per m³ aardgas." : "Assuming 8.8 kWh useful heat per m³ natural gas.",
         },
       ];
 
-      document.getElementById("output").innerHTML = cards
-        .map(
-          (c) => `
-          <article class="f-card">
-            <div class="f-head">
-              <h2>${c.title}</h2>
-              <span class="res-pill">${c.res}</span>
-            </div>
-            <div class="f-box">
-              <div class="f-sym">${c.sym}</div>
-              <div class="f-live">${c.live}</div>
-            </div>
-            <div class="f-note">${c.note}</div>
-          </article>`
-        )
-        .join("");
+      document.getElementById("output").innerHTML = cards.map((c) => `
+        <article class="f-card">
+          <div class="f-head"><h3>${c.title}</h3><span class="res-pill">${c.res}</span></div>
+          <div class="f-box"><div class="f-sym">${c.sym}</div><div class="f-live">${c.live}</div></div>
+          <div class="f-note">${c.note}</div>
+        </article>`).join("");
     }
 
-    ids.forEach((id) => el[id].addEventListener("input", calc));
-    ids.forEach((id) => el[id].addEventListener("change", calc));
-
-    document.getElementById("presetMild").addEventListener("click", () => {
-      el.flowUnit.value = "lmin";
-      el.flow.value = "16.0";
-      el.tSup.value = "35.0";
-      el.tRet.value = "30.0";
-      el.tGoal.value = "34.0";
-      el.pH2.value = "1350";
-      el.pBuh.value = "0";
-      el.pAux.value = "0";
-      el.tOut.value = "5.0";
-      el.tRoom.value = "20.5";
-      calc();
+    document.getElementById("btnEn").addEventListener("click", () => {
+      lang = "en"; localStorage.setItem("cop_lang", "en"); renderStatic();
+    });
+    document.getElementById("btnNl").addEventListener("click", () => {
+      lang = "nl"; localStorage.setItem("cop_lang", "nl"); renderStatic();
     });
 
-    document.getElementById("presetCold").addEventListener("click", () => {
-      el.flowUnit.value = "lmin";
-      el.flow.value = "18.5";
-      el.tSup.value = "42.0";
-      el.tRet.value = "36.5";
-      el.tGoal.value = "43.0";
-      el.pH2.value = "2450";
-      el.pBuh.value = "1500";
-      el.pAux.value = "0";
-      el.tOut.value = "-7.0";
-      el.tRoom.value = "20.0";
-      calc();
-    });
-
-    calc();
+    renderStatic();
   </script>
 </body>
 </html>

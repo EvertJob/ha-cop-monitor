@@ -1,45 +1,45 @@
 ---
-title: "[IDEE] Thermische Batterij & COP-gewogen Dynamische Prijs-Optimizer (EPEX + PV + Easee)"
+title: "[IDEA] Thermal Battery & COP-Weighted Dynamic Price Optimizer (EPEX + PV + Easee)"
 labels: ["idea", "home-assistant", "heatpump", "energy", "architecture"]
 status: "Concept / Backlog"
-complexity: "Hoog"
+complexity: "High"
 priority: "High"
 ---
 
-# 💡 [IDEE] Thermische Batterij & COP-gewogen Dynamische Prijs-Optimizer (EPEX + PV + Easee)
+# 💡 [IDEA] Thermal Battery & COP-Weighted Dynamic Price Optimizer (EPEX + PV + Easee)
 
-## 1. Samenvatting & Doelstelling
-Een warmtepomp met vloerverwarming en een tapwaterboiler (DHW) vormt een natuurlijke **thermische batterij**. Veel dynamische energie-automatiseringen sturen echter naïef op alleen de goedkoopste **stroomprijs (€/kWh)**, waardoor een warmtepomp 's nachts bij lage buitentemperatuur (lagere COP) of op een ongunstige aanvoertemperatuur draait — en per geleverde kWh warmte alsnog duurder uit is.
+## 1. Summary & Objective
+A heat pump with underfloor heating and a domestic hot water (DHW) tank acts as a natural **thermal battery**. Naive dynamic-tariff automations schedule solely on the lowest **electricity price (€/kWh)**, causing the heat pump to run at night when outside temperatures and COP are lowest — often resulting in a higher cost per delivered kWh of heat.
 
-**Doelstelling:** Optimaliseer zowel **ruimteverwarming** (via een stabiele, lichte stooklijn-offset van `±1,5 à 2,0 °C`) als **DHW-opwarming** op basis van de **laagste verwachte warmteprijs**:
+**Objective:** Optimize both **space heating** (via a gentle `±1.5 to 2.0 °C` heating-curve offset) and **DHW heating** based on the **lowest expected heat price**:
 
 ```math
-\text{Warmteprijs}(t) = \frac{\text{Stroomprijs}(t)}{\widehat{\text{COP}}(T_{\text{buiten}}(t), T_{\text{aanvoer}})}
+\text{HeatPrice}(t) = \frac{\text{ElectricityPrice}(t)}{\widehat{\text{COP}}(T_{\text{outside}}(t), T_{\text{supply}})}
 ```
 
-Hiermee worden dure piekuren (17:00–21:00) overbrugd, PV-overschot benut zonder dat de **3-fase Easee-lader (met Equalizer)** en de warmtepomp tegen elkaar in gaan "dansen", en blijft de compressor binnen veilige thermodynamische grenzen zonder pendelen. Alle aansturing loopt via de **éne centrale schrijflaag**:
+This bridges expensive peak hours (17:00–21:00), utilizes PV surplus without causing the **3-phase Easee EV charger (with Equalizer)** and the heat pump to "hunt" against each other, and protects compressor longevity. All actuation goes through the **single central write layer**:
 
 ```text
-effectieve_offset = clamp(basis_autotuner_offset + prijs_optimizer_offset, min=-3.5, max=+3.5)
+effective_offset = clamp(base_autotuner_offset + price_optimizer_offset, min=-3.5, max=+3.5)
 ```
 
 ---
 
-## 2. Architectuur & Workflow
+## 2. Architecture & Workflow
 
 ```mermaid
 flowchart TD
-    A["EPEX Day-Ahead Prijzen<br/>(Nordpool / ENTSO-E / Tibber)"] --> D["Prijs-Optimizer Engine<br/>(Shadow / Actief)"]
-    B["Weersverwachting T_buiten(t)<br/>+ Zoninstraling + Wind"] --> D
-    C["COP Monitor v3.2.0<br/>(1°C COP-bins, W/K, kWh/Kd, EI)"] --> D
-    E["Easee + Equalizer (3-fase)<br/>& PV-overschot / P1-ruimte"] --> D
+    A["EPEX Day-Ahead Prices<br/>(Nordpool / ENTSO-E / Tibber)"] --> D["Price Optimizer Engine<br/>(Shadow / Active)"]
+    B["Weather Forecast T_outside(t)<br/>+ Solar Irradiance + Wind"] --> D
+    C["COP Monitor v3.2.0<br/>(1°C COP bins, W/K, kWh/Kd, EI)"] --> D
+    E["Easee + Equalizer (3-phase)<br/>& PV Surplus / P1 Headroom"] --> D
 
-    D -->|"Warmteprijs(t) = Prijs(t) / COP_hat(t)"| F{"Prioriteit & State Machine"}
-    F -->|"Goedkoop / PV >= 1.8 kW"| G["BOOST: prijs_optimizer_offset = +1.5..+2.0 °C<br/>(of DHW indien EV-marge OK)"]
-    F -->|"Normaal"| H["NOMINAL: prijs_optimizer_offset = 0.0 °C"]
-    F -->|"Duur piekuur & T_kamer > T_min"| I["COAST: prijs_optimizer_offset = -1.5..-2.0 °C<br/>/ DHW uitstellen"]
+    D -->|"HeatPrice(t) = Price(t) / COP_hat(t)"| F{"Priority & State Machine"}
+    F -->|"Cheap / PV >= 1.8 kW"| G["BOOST: price_optimizer_offset = +1.5..+2.0 °C<br/>(or DHW if EV margin OK)"]
+    F -->|"Normal"| H["NOMINAL: price_optimizer_offset = 0.0 °C"]
+    F -->|"Expensive Peak & T_room > T_min"| I["COAST: price_optimizer_offset = -1.5..-2.0 °C<br/>/ Defer DHW"]
 
-    G --> J["Centrale Schrijflaag & Guards<br/>clamp(basis + prijs, -3.5, +3.5)<br/>Min. 30m hold · 20m lockout · T_kamer guard"]
+    G --> J["Central Write Layer & Guards<br/>clamp(base + price, -3.5, +3.5)<br/>Min 30m hold · 20m lockout · T_room guard"]
     H --> J
     I --> J
     J --> K["Daikin Altherma 3 R F<br/>(EHVX08S23EJ6V)"]
@@ -47,110 +47,108 @@ flowchart TD
 
 ---
 
-## 3. Technische & Functionele Uitwerking (De 10 Facetten)
+## 3. Technical & Functional Design (The 10 Facets)
 
-### 3.1 Thermodynamica & Hardware-veiligheid
-- **Hardware-veiligheid gaat altijd boven prijs:** Defrost (`sensor.defrost_operation`), legionellarun, vorstbeveiliging (`sensor.vries_beveiliging`) en `T_kamer < T_min` pauzeren of overrulen elke `COAST`- of uitstel-actie onmiddellijk.
-- **Compressor-levensduur (anti-pendel):** Elke moduswissel (`BOOST` ↔ `NOMINAL` ↔ `COAST`) heeft een minimale houd-tijd van **30 minuten** en een minimale compressordraaitijd van **20 minuten** (bewaakt i.c.m. `binary_sensor.warmtepomp_pendel_detectie`).
-- **Stooklijn-offset i.p.v. kamersetpoint:** Vanwege de grote thermische traagheid van vloerverwarming (3–6 uur) stuurt de optimizer **primair op een lichte stooklijn-offset (`±1,5 à 2,0 °C`)**. De Daikin moduleert daardoor rustig zonder de vloer te laten doorschieten (overshoot).
-- **COP-weging bij boost:** Een offset van `+2,0 °C` verlaagt de COP licht (~4–5%). Omdat $\widehat{\text{COP}}(T_{\text{buiten}}(t), T_{\text{aanvoer}})$ in de noemer zit, wordt alleen geboost wanneer de prijswinst groter is dan dit rendementsverlies.
+### 3.1 Thermodynamics & Hardware Safety
+- **Hardware safety always beats price:** Defrost (`sensor.defrost_operation`), legionella run, freeze protection (`sensor.vries_beveiliging`), and `T_room < T_min` immediately override or pause any `COAST` or deferral action.
+- **Compressor longevity (anti-short-cycling):** Every mode transition (`BOOST` ↔ `NOMINAL` ↔ `COAST`) enforces a minimum hold time of **30 minutes** and a minimum compressor runtime of **20 minutes** (monitored alongside `binary_sensor.warmtepomp_pendel_detectie`).
+- **Heating-curve offset instead of room setpoint:** Due to the high thermal inertia of underfloor heating (3–6 hours), the optimizer actuates primarily via a gentle **heating-curve offset (`±1.5 to 2.0 °C`)**, resulting in smooth modulation without floor overshoot.
+- **COP penalty awareness:** A `+2.0 °C` boost slightly reduces COP (~4–5%). Because $\widehat{\text{COP}}(T_{\text{outside}}(t), T_{\text{supply}})$ is in the denominator, boosting only triggers when the price spread exceeds the efficiency loss.
 
-### 3.2 Energie- & Financieel Management
-- **3-fase Load Balancing (Easee + Equalizer):** De Easee Equalizer bewaakt hardwarematig de hoofdzekering per fase via P1/HAN. Om te voorkomen dat HA en de Equalizer tegen elkaar in gaan "dansen", geldt een strikte vermogenshiërarchie:
-  1. **Comfort & vorstbeveiliging** (`T_kamer < T_min`)
-  2. **Urgente DHW** (`T_boiler < T_dhw_min`, bijv. `< 36 °C`)
-  3. **PV-overschot (< 4,1 kW vs. ≥ 4,1 kW):** Een 3-fase Easee-lader vereist minimaal `6 A` per fase (`~4,1 kW`, configureerbaar via `input_number` voor installaties met 1/3-fase schakeling). Onder `4,1 kW` gaat PV-overschot (vanaf `1,8 kW` 5-min gemiddelde export) **zonder concurrentie** naar een DHW-run of stooklijn-boost. Boven `4,1 kW` krijgt de EV voorrang (tenzij expliciet `DHW-prioriteit` aan staat).
-- **Verwachte opbrengst:** 10–20% besparing op elektriciteitskosten voor verwarming & tapwater door piekuren (`17:00–21:00`) te mijden en terugleverkosten te beperken.
+### 3.2 Energy & Financial Management
+- **3-Phase Load Balancing (Easee + Equalizer):** The Easee Equalizer enforces main-breaker protection per phase in hardware via P1/HAN. To prevent HA and the Equalizer from fighting ("hunting"), a strict power hierarchy applies:
+  1. **Comfort & freeze protection** (`T_room < T_min`)
+  2. **Urgent DHW** (`T_tank < T_dhw_min`, e.g. `< 36 °C`)
+  3. **PV surplus arbitration (`< 4.1 kW` vs. `≥ 4.1 kW`):** A 3-phase Easee charger requires at least `6 A` per phase (`~4.1 kW`, configurable via `input_number` for 1/3-phase switching). Below `4.1 kW`, surplus PV (from `1.8 kW` 5-min avg export) flows **without contention** to DHW or a heating boost. Above `4.1 kW`, the EV takes priority (unless `DHW priority` is enabled).
+- **Expected gain:** 10–20% lower electricity cost for heating & DHW by avoiding peak hours (`17:00–21:00`) and minimizing feed-in penalties.
 
-### 3.3 Data, Sensoren & Integraties (Benodigde Entities)
-- **COP Monitor (`v3.2.0`):** `sensor.warmtepomp_live_cop`, `sensor.warmtepomp_verbruik_per_graaddag` (`kWh/Kd`), `sensor.warmtepomp_warmteverliescoefficient` (`W/K`), `sensor.warmtepomp_live_kosten_per_kwh_warmte`, `binary_sensor.warmtepomp_pendel_detectie`, WebSocket `cop_monitor/get_curve_data` (`1 °C`-bins).
-- **Daikin & Klimaat:** `climate.altherma_climatecontrol`, `sensor.altherma_climatecontrol_room_temperature`, `sensor.watertanktemperature`, `sensor.defrost_operation`, `sensor.vries_beveiliging`.
-- **Easee & Net:** `sensor.*_easee_power`, `sensor.*_easee_status`, Equalizer fasestromen (`L1/L2/L3`), P1 netto import/export (`W`).
-- **Energie & Weer:** EPEX day-ahead prijssensor (`Nordpool` / `ENTSO-E` / `Tibber`), `weather.*` (`hourly` forecast met $T_{\text{buiten}}$, zoninstraling/`W/m²` en windsnelheid/`m/s`).
-- **Datakwaliteit:** P1/PV-vermogens worden afgevlakt met een **3–5 min voortschrijdend gemiddelde**; `unknown`/`unavailable` states triggeren directe fallback naar `0.0 °C` offset.
+### 3.3 Data, Sensors & Integrations (Required Entities)
+- **COP Monitor (`v3.2.0`):** `live_cop`, `kwh_per_degree_day`, `heat_loss_w_per_k`, `live_cost_per_kwh_heat`, `short_cycling`, WebSocket `cop_monitor/get_curve_data` (`1 °C` bins).
+- **Daikin & Climate:** `climate.altherma_climatecontrol`, room temperature, DHW tank temperature, defrost, and freeze protection sensors.
+- **Easee & Grid:** `sensor.*_easee_power`, `sensor.*_easee_status`, Equalizer phase currents (`L1/L2/L3`), P1 net import/export (`W`).
+- **Tariffs & Weather:** EPEX day-ahead price sensor (`Nordpool` / `ENTSO-E` / `Tibber`), `weather.*` hourly forecast (`T_outside`, solar irradiance `W/m²`, wind speed `m/s`).
+- **Data quality:** Power triggers use a **3–5 min moving average** (ignoring cloud dips); `unknown`/`unavailable` states fall back immediately to `0.0 °C` offset.
 
-### 3.4 Logica, Algoritme & Besturing (Pseudocode / State Machine)
+### 3.4 Logic, Algorithm & Control (Pseudocode / State Machine)
 ```python
-# 1. Warmteprijs per toekomstig uur t:
-#    cop_hat = lookup_bin_cop(T_buiten(t)) or interpolate_spec("daikin_ehvx08s23ej6v", T_buiten(t))
-#    warmteprijs(t) = stroomprijs(t) / max(1.5, cop_hat)
+# 1. Heat price per upcoming hour t:
+#    cop_hat = lookup_bin_cop(T_outside(t)) or interpolate_spec("daikin_ehvx08s23ej6v", T_outside(t))
+#    heat_price(t) = elec_price(t) / max(1.5, cop_hat)
 
-# 2. Anti-Dans Hysterese (Easee + Equalizer vs. DHW):
-#    - DHW PV-boost start ALLEEN als:
-#        gem_netto_export_5min >= 1800 W
-#        AND gem_netto_export_5min < input_number.ev_min_power_w (default 4100 W, of ev_status != 'charging')
-#        AND tijd_sinds_laatste_ev_of_dhw_wissel >= 20 min  # Lockout-timer
-#    - DHW PV-boost stopt pas als:
-#        gem_netto_import_3min > 500 W AND huidige_dhw_looptijd >= 20 min
-#    - Een lopende DHW-cyclus wordt NOOIT afgebroken doordat de EV inplugt;
-#      de Easee Equalizer regelt de EV-laadstroom tijdelijk terug.
+# 2. Anti-Hunting Hysteresis (Easee + Equalizer vs. DHW):
+#    - DHW PV boost starts ONLY if:
+#        avg_net_export_5min >= 1800 W
+#        AND avg_net_export_5min < input_number.ev_min_power_w (default 4100 W, or ev_status != 'charging')
+#        AND time_since_last_ev_or_dhw_switch >= 20 min  # Lockout timer
+#    - DHW PV boost stops ONLY if:
+#        avg_net_import_3min > 500 W AND current_dhw_runtime >= 20 min
+#    - An active DHW run is NEVER aborted when the EV plugs in;
+#      the Easee Equalizer throttles EV current temporarily.
 
-# 3. Ruimteverwarming (State Machine met centrale schrijflaag):
-#    Als defrost OR legionella OR vriesbeveiliging OR T_kamer < T_min:
-#        prijs_optimizer_offset = 0.0
-#    Anders als T_kamer >= T_max:
-#        prijs_optimizer_offset = -2.0
-#    Anders als state_hold_minutes < 30:
-#        behoud huidige prijs_optimizer_offset
-#    Anders als warmteprijs_nu <= p25(komende_12u) AND max(komende_6u) > 1.35 * warmteprijs_nu:
-#        prijs_optimizer_offset = +1.5  # (max +2.0 °C)
-#    Anders als warmteprijs_nu >= p80(komende_12u) AND T_kamer > (T_doel - 0.3):
-#        prijs_optimizer_offset = -1.5  # (min -2.0 °C)
-#    Anders:
-#        prijs_optimizer_offset = 0.0
+# 3. Space Heating (State Machine with Central Write Layer):
+#    if defrost or legionella or freeze_prot or T_room < T_min:
+#        price_optimizer_offset = 0.0
+#    elif T_room >= T_max:
+#        price_optimizer_offset = -2.0
+#    elif state_hold_minutes < 30:
+#        keep current price_optimizer_offset
+#    elif heat_price_now <= p25(next_12h) and max(next_6h) > 1.35 * heat_price_now:
+#        price_optimizer_offset = +1.5  # (max +2.0 °C)
+#    elif heat_price_now >= p80(next_12h) and T_room > (T_target - 0.3):
+#        price_optimizer_offset = -1.5  # (min -2.0 °C)
+#    else:
+#        price_optimizer_offset = 0.0
 #
-#    # Eén centrale schrijflaag:
-#    effectieve_offset = clamp(basis_autotuner_offset + prijs_optimizer_offset, -3.5, +3.5)
+#    effective_offset = clamp(base_autotuner_offset + price_optimizer_offset, -3.5, +3.5)
 ```
 
-### 3.5 Fail-Safes & Fallback-mechanismes
-- **Prijs-API of internet uitval:** `prijs_optimizer_offset` valt direct terug op `0.0 °C`.
-- **Home Assistant crash:** De Daikin Altherma blijft lokaal draaien op zijn eigen interne weersafhankelijke stooklijn; omdat alleen een milde offset (`±1,5 à 2,0 °C`, hard geclampt op `±3,5 °C`) wordt geschreven, is er nooit risico op bevriezing of oververhitting.
-- **Handmatige override:** Zodra de bewoner handmatig de thermostaat of DHW wijzigt, gaat de optimizer 2 uur in `MANUAL_OVERRIDE`.
-- **Hardware-laag:** De Easee Equalizer bewaakt altijd onafhankelijk van HA de hoofdzekering.
+### 3.5 Fail-Safes & Fallbacks
+- **Price API or internet outage:** `price_optimizer_offset` immediately resets to `0.0 °C`.
+- **Home Assistant crash:** The Daikin Altherma continues running locally on its internal weather-compensated curve; because only a mild offset (`±1.5 to 2.0 °C`, hard-clamped at `±3.5 °C`) is written, there is zero risk of freezing or overheating.
+- **Manual override:** Any manual user adjustment on the thermostat/DHW triggers a 2-hour `MANUAL_OVERRIDE`.
+- **Hardware layer:** Easee Equalizer protects the main fuse independently of HA.
 
-### 3.6 Visualisatie & UX (Dashboard concept)
-- **Dagelijkse gebruiker:** Compacte status-chip (`Boost +1,5 °C`, `Nominaal`, `Coast -1,5 °C`, `DHW-PV`, `Override`), een prioriteitsschakelaar (`EV eerst` / `DHW eerst`) en een comfortbandbreedte-slider (`T_min` / `T_max`).
-- **Beheerder-telemetrie (ApexCharts / Plotly):** 24u-grafiek met Stroomprijs (`€/kWh`) vs. berekende **Warmteprijs (`€/kWh warmte`)**, `prijs_optimizer_offset`, `effectieve_offset`, Easee-laadvermogen en DHW-blokken.
+### 3.6 Visualization & UX (Dashboard Concept)
+- **Daily user:** Compact status chip (`Boost +1.5 °C`, `Nominal`, `Coast -1.5 °C`, `DHW-PV`, `Override`), PV priority toggle (`EV first` / `DHW first`), and comfort band sliders (`T_min` / `T_max`).
+- **Admin telemetry (ApexCharts / Plotly):** 24h chart showing Electricity Price vs. **Heat Price (`€/kWh heat`)**, `price_optimizer_offset`, `effective_offset`, Easee power, and DHW runs.
 
-### 3.7 Dataretentie & Succesmeting (KPI's & Genormaliseerde A/B-Evaluatie)
-- **Opslag in LTS:** `warmteprijs_live`, `prijs_optimizer_offset`, `effectieve_offset`, `optimizer_state` en `cop_monitor` tellers (`kWh/Kd`, `kosten_per_kwh_warmte`).
-- **Genormaliseerde A/B-evaluatie (2×14 dagen):** Vergelijk 14 dagen **Shadow Mode** met 14 dagen actieve sturing genormaliseerd op:
-  1. **Graaddagen (`kWh/Kd` en `€/Kd`)** uit `cop_monitor`
-  2. **Zoninstraling (`W/m²`)** (passieve zonnewinst via ramen)
-  3. **Windsnelheid (`m/s`)** (ventilatie-/infiltratieverlies)
-  Alleen dagen binnen vergelijkbare weer-bins worden tegen elkaar afgezet om vertekening door één milde week te voorkomen.
+### 3.7 Data Retention & Success Metrics (Normalized A/B Evaluation)
+- **LTS storage:** `live_heat_price`, `price_optimizer_offset`, `effective_offset`, `optimizer_state`, and `cop_monitor` metrics (`kWh/Kd`, `cost_per_kwh_heat`).
+- **Normalized A/B evaluation (2×14 days):** Compare 14 days of **Shadow Mode** vs. 14 days of active control normalized on:
+  1. **Heating degree days (`kWh/Kd` and `€/Kd`)** from `cop_monitor`
+  2. **Solar irradiance (`W/m²`)** (passive solar gain through windows)
+  3. **Wind speed (`m/s`)** (infiltration/ventilation heat loss)
 
-### 3.8 Schaalbaarheid & Onderhoud
-- Opgezet volgens het **Shadow Mode eerst**-principe (minimaal 14 dagen logging vóór actieve sturing).
-- Modulaire scheiding tussen de snelle `Prijs-Optimizer` (RFC-001), de trage `Stooklijn-Autotuner` (RFC-002) en de éne centrale schrijflaag.
+### 3.8 Scalability & Maintenance
+- Follows the **Shadow Mode first** rule (at least 14 days of logging before active actuation).
+- Clean separation between fast `Price Optimizer` (RFC-001), slow `Curve Autotuner` (RFC-002), and the single central write layer.
 
-### 3.9 Afhankelijkheden & Randvoorwaarden
-- `cop_monitor` (`v3.2.0` of hoger) met gevulde `1 °C`-bins.
-- Werkende `Easee` + `Equalizer` integratie, P1-meter, dynamische prijsintegratie (`Nordpool` / `ENTSO-E` / `Tibber`) en uurlijkse weersverwachting incl. zoninstraling en wind.
-- Beschrijfbare stooklijn-/watertemperatuur-offset op de Daikin Altherma.
+### 3.9 Dependencies & Prerequisites
+- `cop_monitor` (`v3.2.0+`) with populated `1 °C` bins.
+- Working `Easee` + `Equalizer` integration, P1 meter, dynamic price integration (`Nordpool` / `ENTSO-E` / `Tibber`), and hourly weather forecast incl. solar irradiance and wind.
+- Writable heating-curve / leaving-water offset on the Daikin Altherma.
 
-### 3.10 Bestaande Oplossingen & Hergebruik (Adopt / Extend / Build)
-- **Adopt:** `Nordpool`/`ENTSO-E`/`Tibber` (prijzen), `Easee Equalizer` (lokale hardware-load-balancing), optioneel `EMHASS` als externe LP-solver.
-- **Extend:** **`cop_monitor` (`v3.2.0`)** levert al `1 °C`-COP-bins, `Live kosten per kWh warmte`, `kWh/Kd` en `Pendel-detectie`.
-- **Build:** De centrale schrijflaag (`clamp(basis + prijs, -3.5, +3.5)`), de 20-min anti-dans lockout tussen Easee en DHW, en de 14-daagse Shadow Mode advies-sensor.
+### 3.10 Existing Solutions & Reuse (Adopt / Extend / Build)
+- **Adopt:** `Nordpool`/`ENTSO-E`/`Tibber`, `Easee Equalizer`, optionally `EMHASS` for LP optimization.
+- **Extend:** **`cop_monitor` (`v3.2.0`)** already provides `1 °C` COP bins, `Live Cost per kWh Heat`, `kWh/Kd`, and `Short-Cycling Detection`.
+- **Build:** The central write layer (`clamp(base + price, -3.5, +3.5)`), the 20-min anti-hunting lockout between Easee and DHW, and the 14-day Shadow Mode advisor sensor.
 
 ---
 
-## 4. Randgevallen (Edge Cases) & Risico's
-- **Zomer-/wintertijd (23u/25u dag):** Gebruik altijd timezone-aware `datetime`-objecten bij het indexeren van EPEX-prijzen.
-- **1-fase vs. 3-fase Easee schakeling:** Wanneer de Easee terug kan schakelen naar 1-fase (`~1,4 kW` min.), moet de `4,1 kW`-drempel via `input_number.ev_min_power_w` aanpasbaar zijn.
-- **Zonnige winterdag:** Hoge zoninstraling verwarmt de woonkamer passief; de harde `T_max`-guard moet een actieve `BOOST` direct afbreken zodra `T_kamer >= T_max`.
-- **Plotse vorst na milde middag:** Bij snelle daling onder `0 °C` mag `COAST` niet te diep zakken; `T_min` wordt bij vorst automatisch strakker gezet.
+## 4. Edge Cases & Risks
+- **DST transitions (23h / 25h days):** Always use timezone-aware `datetime` objects when indexing EPEX prices.
+- **1-phase vs. 3-phase Easee switching:** Make the `4.1 kW` EV minimum threshold configurable via `input_number.ev_min_power_w`.
+- **Sunny winter days:** Passive solar gain can raise `T_room`; the hard `T_max` guard immediately cancels any active `BOOST`.
+- **Sudden frost after mild afternoon:** Tighten `T_min` automatically when `T_outside < 0 °C`.
 
-## 5. Uitwerkingsplan (Taken voor later)
-- [ ] Fase 0: Centrale schrijflaag (`effectieve_offset`) en Shadow Mode entiteiten aanmaken.
-- [ ] Fase 1: Evaluatie bestaande tooling & testen schrijftoegang Daikin offset / DHW + Easee sensoren.
-- [ ] Fase 2: Shadow Mode draaien (min. 14 dagen) + genormaliseerde `€/Kd`-baseline meten.
-- [ ] Fase 3: Actieve sturing inschakelen met 30m hold-time, 20m Easee/DHW lockout en failsafes.
-- [ ] Fase 4: Genormaliseerde A/B-analyse (`kWh/Kd`, zon, wind) & dashboard finetunen.
+## 5. Implementation Plan
+- [ ] Phase 0: Implement central write layer (`effective_offset`) and Shadow Mode entities.
+- [ ] Phase 1: Verify Daikin offset / DHW write access and Easee/Equalizer sensors.
+- [ ] Phase 2: Run Shadow Mode (>= 14 days) and record normalized `€/Kd` baseline.
+- [ ] Phase 3: Enable active control with 30m hold time, 20m Easee/DHW lockout, and fail-safes.
+- [ ] Phase 4: Perform normalized A/B evaluation (`kWh/Kd`, solar, wind) and fine-tune.
 
-## 6. Open Vragen & Beslispunten
-1. Via welke entiteit/koppeling wordt de stooklijn-offset op jouw Daikin het betrouwbaarst geschreven (Daikin-integratie offset vs. ESPAltherma/P1P2)?
-2. Gebruikt de Easee bij jou vaste **3-fase** (`min. 4,1 kW`) of automatische **1/3-fase omschakeling**?
-3. Wat heeft bij PV-overschot tussen 11:00 en 15:00 standaard voorrang: eerst DHW-boiler vullen (~2 kWh) of direct naar de EV?
+## 6. Open Questions & Decisions
+1. Which entity/protocol provides the most reliable write access for Daikin heating-curve offset (Daikin integration vs. ESPAltherma/P1P2)?
+2. Does the Easee charger operate strictly in **3-phase** (`min 4.1 kW`) or automatic **1/3-phase switching**?
+3. Default PV surplus priority between 11:00 and 15:00: top up DHW tank first (~2 kWh) or route directly to EV?

@@ -1,48 +1,48 @@
-# Architectuur & RFC-Overzicht — Smart Heatpump & Energy Control
+# Architecture & RFCs — Smart Heatpump & Energy Control
 
-> 🗺️ Zie ook de volledige **[Roadmap (Fase 0 t/m Backlog)](../ROADMAP.md)** en **[EPIC #20](https://github.com/EvertJob/ha-cop-monitor/issues/20)**.
+> 🗺️ See also the full **[Project Roadmap](../ROADMAP.md)**, **[EPIC #20](https://github.com/EvertJob/ha-cop-monitor/issues/20)**, and **[GitHub Project #3](https://github.com/users/EvertJob/projects/3)**.
 
-Deze map bevat uitgewerkte **RFC's (Request for Comments)** voor de doorontwikkeling van het Home Assistant + warmtepomp + energiemanagementsysteem:
-- **Warmtepomp:** Daikin Altherma 3 R F (`EHVX08S23EJ6V`, vloerverwarming + DHW-boiler)
-- **Telemetrie & Berekeningen:** `cop_monitor` (`v3.2.0`) + ESPAltherma + externe kWh-meters
-- **EV & Netbalancering:** 3-fase Easee EV-lader met lokale Easee Equalizer (P1/HAN)
-- **Dynamische energie:** EPEX day-ahead prijzen (`Nordpool` / `ENTSO-E` / `Tibber`) + PV-overschot
+This directory contains structured **RFCs (Request for Comments)** for the Home Assistant + heat pump + energy management architecture:
+- **Heat Pump:** Daikin Altherma 3 R F (`EHVX08S23EJ6V`, underfloor heating + DHW tank)
+- **Telemetry & Analytics:** `cop_monitor` (`v3.2.0`) + ESPAltherma + external kWh meters
+- **EV & Grid Balancing:** 3-phase Easee EV charger with local Easee Equalizer (P1/HAN)
+- **Dynamic Tariffs:** EPEX day-ahead prices (`Nordpool` / `ENTSO-E` / `Tibber`) + PV surplus
 
 ---
 
-## Gedeelde Architectuurregels
+## Shared Architecture Rules
 
-1. **Eén centrale schrijflaag (voorkom race conditions):**
-   Alleen één centrale coordinator schrijft de stooklijn-offset naar de Daikin Altherma:
+1. **Single Central Write Layer (prevent race conditions):**
+   Only one central coordinator writes the heating-curve offset to the Daikin Altherma:
    ```text
-   effectieve_offset = clamp(basis_autotuner_offset + prijs_optimizer_offset, min=-3.5, max=+3.5)
+   effective_offset = clamp(base_autotuner_offset + price_optimizer_offset, min=-3.5, max=+3.5)
    ```
-   Losse automatiseringen mogen nooit rechtstreeks concurrerend naar hetzelfde Daikin-setpoint schrijven.
-2. **Shadow Mode eerst:**
-   Elke nieuwe sturing draait eerst minimaal **14 dagen in Shadow Mode** (alleen berekenen, loggen in LTS en visualiseren op het dashboard).
-3. **Bestaand gaat voor maatwerk (Adopt / Extend / Build):**
-   We bouwen voort op `cop_monitor` (`v3.2.0`), de lokale **Easee Equalizer** (hardware-load-balancing) en bestaande prijsintegraties (`Nordpool` / `ENTSO-E` / `Tibber`).
-4. **Hardware-veiligheid gaat boven prijs:**
-   Defrost, legionellarun, vorstbeveiliging en `T_kamer < T_min` hebben altijd voorrang. Minimale houd-tijd per moduswissel: **30 minuten**; minimale compressordraaitijd: **20 minuten**.
+   Individual automations must never write directly to the same Daikin setpoint concurrently.
+2. **Shadow Mode First:**
+   Every new control strategy runs in **Shadow Mode** for at least **14 days** (calculating, logging to LTS, and visualizing on the dashboard without actuating hardware).
+3. **Adopt / Extend / Build:**
+   Build on `cop_monitor` (`v3.2.0`), the local **Easee Equalizer** (hardware load balancing), and existing dynamic price integrations (`Nordpool` / `ENTSO-E` / `Tibber`).
+4. **Hardware Safety Over Price:**
+   Defrost, legionella run, freeze protection, and `T_room < T_min` always take precedence. Minimum hold time per mode switch: **30 minutes**; minimum compressor runtime: **20 minutes**.
 
 ---
 
-## Overzicht van RFC's
+## RFC Index
 
-| RFC | Titel | Status | Complexiteit | Prioriteit |
+| RFC | Title | Status | Complexity | Priority |
 |---|---|---|---|---|
-| [RFC-001](001-thermische-batterij-prijs-optimizer.md) | Thermische Batterij & COP-gewogen Dynamische Prijs-Optimizer (EPEX + PV + Easee) | Concept / Backlog | Hoog | High |
-| [RFC-002](002-stooklijn-autotuner.md) | Automatische Stooklijn-Autotuner op basis van Energy Integral & Binnentemperatuur | Concept / Backlog | Gemiddeld | High |
+| [RFC-001](001-thermische-batterij-prijs-optimizer.md) | Thermal Battery & COP-Weighted Dynamic Price Optimizer (EPEX + PV + Easee) | Concept / Backlog | High | High |
+| [RFC-002](002-stooklijn-autotuner.md) | Automatic Heating Curve Autotuner Based on Energy Integral & Room Temperature | Concept / Backlog | Medium | High |
 
 ---
 
-## Samenhang tussen RFC-001 en RFC-002
+## Interaction Between RFC-001 and RFC-002
 
 ```mermaid
 flowchart LR
-    CM["cop_monitor v3.2.0<br/>(COP-bins, EI, W/K, kWh/Kd)"] --> AT["RFC-002: Stooklijn-Autotuner<br/>(Trage basis: max 1x/24u, ±0.5 °C)"]
-    CM --> PO["RFC-001: Prijs-Optimizer<br/>(Snelle laag: EPEX + PV + Easee)"]
-    AT -->|"basis_autotuner_offset"| SUM["Centrale Schrijflaag<br/>clamp(basis + prijs, -3.5, +3.5)"]
-    PO -->|"prijs_optimizer_offset"| SUM
-    SUM -->|"effectieve_offset"| WP["Daikin Altherma"]
+    CM["cop_monitor v3.2.0<br/>(COP bins, EI, W/K, kWh/Kd)"] --> AT["RFC-002: Curve Autotuner<br/>(Slow base: max 1x/24h, ±0.5 °C)"]
+    CM --> PO["RFC-001: Price Optimizer<br/>(Fast layer: EPEX + PV + Easee)"]
+    AT -->|"base_autotuner_offset"| SUM["Central Write Layer<br/>clamp(base + price, -3.5, +3.5)"]
+    PO -->|"price_optimizer_offset"| SUM
+    SUM -->|"effective_offset"| WP["Daikin Altherma"]
 ```

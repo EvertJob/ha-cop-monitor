@@ -1,16 +1,16 @@
 name-template: "v$RESOLVED_VERSION"
 tag-template: "v$RESOLVED_VERSION"
 categories:
-  - title: "Nieuwe functies"
+  - title: "New Features"
     labels:
       - "enhancement"
-  - title: "Opgeloste fouten"
+  - title: "Bug Fixes"
     labels:
       - "bug"
-  - title: "Documentatie"
+  - title: "Documentation"
     labels:
       - "documentation"
-  - title: "Onderhoud & Dependencies"
+  - title: "Maintenance & Dependencies"
     labels:
       - "dependencies"
 change-template: "- $TITLE (#$NUMBER) @$AUTHOR"
@@ -26,6 +26,6 @@ version-resolver:
       - "bug"
   default: patch
 template: |
-  ## Wat is er nieuw in $RESOLVED_VERSION
+  ## What's Changed in $RESOLVED_VERSION
 
   $CHANGES

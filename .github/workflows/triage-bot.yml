@@ -23,13 +23,13 @@ jobs:
             const text = `${issue.title} ${issue.body || ""}`.toLowerCase();
             const labels = [];
 
-            if (/\b(bug|fout|error|crash|stotter|werkt niet|broken|fail|issue)\b/.test(text)) {
+            if (/\b(bug|error|crash|stutter|broken|fail|issue|fout)\b/.test(text)) {
               labels.push("bug");
             }
-            if (/\b(feature|request|wens|toevoeg|voorstel|enhancement|idee)\b/.test(text)) {
+            if (/\b(feature|request|idea|rfc|enhancement|add|proposal)\b/.test(text)) {
               labels.push("enhancement");
             }
-            if (/\b(doc|readme|handleiding|uitleg|typo|formule)\b/.test(text)) {
+            if (/\b(doc|readme|manual|guide|typo|formula)\b/.test(text)) {
               labels.push("documentation");
             }
             if (labels.length === 0) {
@@ -48,7 +48,7 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: issue.number,
-                body: `Bedankt voor je melding @${issue.user.login}! 👋\n\nIk heb automatisch het label \`${labels.join("`, `")}\` toegevoegd. Vermeld bij een bug graag je COP Monitor-versie, relevante Home Assistant-logmeldingen en welke sensoren gekoppeld zijn.`,
+                body: `Thanks for opening this issue @${issue.user.login}! 👋\n\nI've automatically added the \`${labels.join("`, `")}\` label(s). If this is a bug report, please include your COP Monitor version, relevant Home Assistant logs, and linked sensor entities.`,
               });
             }
 
@@ -63,6 +63,6 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: pr.number,
-                body: `Bedankt voor je Pull Request @${pr.user.login}! 🚀\n\nDe automatische checks (**Pytest Unit Tests**, **hassfest** en **HACS**) draaien nu op deze wijziging.`,
+                body: `Thanks for your Pull Request @${pr.user.login}! 🚀\n\nAutomated checks (**Pytest Unit Tests**, **hassfest**, and **HACS**) are now running on your changes.`,
               });
             }
