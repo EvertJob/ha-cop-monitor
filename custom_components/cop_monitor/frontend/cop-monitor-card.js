@@ -5,7 +5,14 @@ const CARD_I18N = {
     day_cop: "Dag-COP", heating: "Verwarming", dhw: "Tapwater", month_scop: "Maand / SCOP",
     cumulative: "Cumulatief", heat_power: "Warmte / Stroom", kwh_today: "kWh vandaag",
     cost_saving: "Kosten / Besparing", saved: "Bespaard", starts_defrost: "Starts / Defrost",
-    title_lbl: "Titel", prefix_lbl: "COP Monitor prefix (bijv. warmtepomp)",
+    spec_score: "Spec-score", ref_cop: "Ref. COP", heat_loss: "Warmteverlies", deg_days: "Graaddagen",
+    live_cost: "Live warmteprijs", gas_eq: "Gas-eq.",
+    title_lbl: "Titel", prefix_lbl: "COP Monitor prefix (bijv. warmtepomp)", cols_lbl: "Aantal kolommen (2–4)",
+    ed_hero: "Toon Live COP & Vermogensbalken", ed_day: "Toon Dag-COP tegel", ed_mode: "Toon Verwarming / Tapwater tegel",
+    ed_month: "Toon Maand / SCOP tegel", ed_kwh: "Toon Warmte / Stroom kWh tegel", ed_cost: "Toon Kosten / Besparing tegel",
+    ed_starts: "Toon Starts / Defrost tegel", ed_spec: "Toon Spec-prestatiescore tegel",
+    ed_loss: "Toon Warmteverlies (W/K) tegel", ed_live_cost: "Toon Live warmteprijs tegel",
+    ed_c_ent: "Extra tegel", ed_c_lbl: "Label extra tegel",
   },
   en: {
     default_title: "Heat Pump COP Monitor", sim: "SIMULATION", idle: "Idle", live_cop: "Live COP",
@@ -13,7 +20,14 @@ const CARD_I18N = {
     day_cop: "Today COP", heating: "Heating", dhw: "DHW", month_scop: "Month / SCOP",
     cumulative: "Cumulative", heat_power: "Heat / Power", kwh_today: "kWh today",
     cost_saving: "Cost / Savings", saved: "Saved", starts_defrost: "Starts / Defrost",
-    title_lbl: "Title", prefix_lbl: "COP Monitor prefix (e.g. warmtepomp)",
+    spec_score: "Spec Score", ref_cop: "Ref. COP", heat_loss: "Heat Loss", deg_days: "Degree-days",
+    live_cost: "Live Heat Cost", gas_eq: "Gas eq.",
+    title_lbl: "Title", prefix_lbl: "COP Monitor prefix (e.g. warmtepomp)", cols_lbl: "Grid columns (2–4)",
+    ed_hero: "Show Live COP & Power bars", ed_day: "Show Today COP tile", ed_mode: "Show Heating / DHW tile",
+    ed_month: "Show Month / SCOP tile", ed_kwh: "Show Heat / Power kWh tile", ed_cost: "Show Cost / Savings tile",
+    ed_starts: "Show Starts / Defrost tile", ed_spec: "Show Spec Performance Score tile",
+    ed_loss: "Show Building Heat Loss (W/K) tile", ed_live_cost: "Show Live Heat Cost tile",
+    ed_c_ent: "Custom tile", ed_c_lbl: "Custom tile label",
   },
   de: {
     default_title: "Wärmepumpe COP Monitor", sim: "SIMULATION", idle: "Ruhe", live_cop: "Live COP",
@@ -21,7 +35,14 @@ const CARD_I18N = {
     day_cop: "Tages-COP", heating: "Heizen", dhw: "Warmwasser", month_scop: "Monat / SCOP",
     cumulative: "Kumulativ", heat_power: "Wärme / Strom", kwh_today: "kWh heute",
     cost_saving: "Kosten / Ersparnis", saved: "Gespart", starts_defrost: "Starts / Abtauen",
-    title_lbl: "Titel", prefix_lbl: "COP Monitor Präfix (z. B. warmtepomp)",
+    spec_score: "Spec-Wert", ref_cop: "Ref. COP", heat_loss: "Wärmeverlust", deg_days: "Heizgradtage",
+    live_cost: "Live Wärmepreis", gas_eq: "Gas-Äq.",
+    title_lbl: "Titel", prefix_lbl: "COP Monitor Präfix (z. B. warmtepomp)", cols_lbl: "Spaltenanzahl (2–4)",
+    ed_hero: "Live COP & Leistungsbalken anzeigen", ed_day: "Tages-COP Kachel anzeigen", ed_mode: "Heizen / WW Kachel anzeigen",
+    ed_month: "Monat / SCOP Kachel anzeigen", ed_kwh: "Wärme / Strom kWh Kachel anzeigen", ed_cost: "Kosten / Ersparnis Kachel anzeigen",
+    ed_starts: "Starts / Abtauen Kachel anzeigen", ed_spec: "Spec-Wert Kachel anzeigen",
+    ed_loss: "Wärmeverlust (W/K) Kachel anzeigen", ed_live_cost: "Live Wärmepreis Kachel anzeigen",
+    ed_c_ent: "Eigene Kachel", ed_c_lbl: "Bezeichnung eigene Kachel",
   },
   fr: {
     default_title: "Pompe à chaleur COP Monitor", sim: "SIMULATION", idle: "Repos", live_cop: "COP Actuel",
@@ -29,7 +50,14 @@ const CARD_I18N = {
     day_cop: "COP Jour", heating: "Chauffage", dhw: "ECS", month_scop: "Mois / SCOP",
     cumulative: "Cumulé", heat_power: "Chaleur / Élec.", kwh_today: "kWh aujourd'hui",
     cost_saving: "Coût / Économies", saved: "Économisé", starts_defrost: "Dém. / Dégivrage",
-    title_lbl: "Titre", prefix_lbl: "Préfixe COP Monitor (ex. warmtepomp)",
+    spec_score: "Score Spec", ref_cop: "COP Réf.", heat_loss: "Déperdition", deg_days: "DJU",
+    live_cost: "Coût chaleur direct", gas_eq: "Éq. gaz",
+    title_lbl: "Titre", prefix_lbl: "Préfixe COP Monitor (ex. warmtepomp)", cols_lbl: "Colonnes (2–4)",
+    ed_hero: "Afficher COP Actuel & barres", ed_day: "Afficher tuile COP Jour", ed_mode: "Afficher tuile Chauffage / ECS",
+    ed_month: "Afficher tuile Mois / SCOP", ed_kwh: "Afficher tuile kWh", ed_cost: "Afficher tuile Coût / Économies",
+    ed_starts: "Afficher tuile Dém. / Dégivrage", ed_spec: "Afficher tuile Score Spec",
+    ed_loss: "Afficher tuile Déperdition (W/K)", ed_live_cost: "Afficher tuile Coût direct",
+    ed_c_ent: "Tuile personnalisée", ed_c_lbl: "Libellé tuile personnalisée",
   },
   es: {
     default_title: "Bomba de Calor COP Monitor", sim: "SIMULACIÓN", idle: "Reposo", live_cop: "COP Actual",
@@ -37,7 +65,14 @@ const CARD_I18N = {
     day_cop: "COP Día", heating: "Calefacción", dhw: "ACS", month_scop: "Mes / SCOP",
     cumulative: "Acumulado", heat_power: "Calor / Consumo", kwh_today: "kWh hoy",
     cost_saving: "Coste / Ahorro", saved: "Ahorrado", starts_defrost: "Arranques / Desesc.",
-    title_lbl: "Título", prefix_lbl: "Prefijo COP Monitor (ej. warmtepomp)",
+    spec_score: "Rend. Spec", ref_cop: "COP Ref.", heat_loss: "Pérdida térm.", deg_days: "Grados-día",
+    live_cost: "Coste calor actual", gas_eq: "Eq. gas",
+    title_lbl: "Título", prefix_lbl: "Prefijo COP Monitor (ej. warmtepomp)", cols_lbl: "Columnas (2–4)",
+    ed_hero: "Mostrar COP Actual y barras", ed_day: "Mostrar tarjeta COP Día", ed_mode: "Mostrar tarjeta Calef. / ACS",
+    ed_month: "Mostrar tarjeta Mes / SCOP", ed_kwh: "Mostrar tarjeta kWh", ed_cost: "Mostrar tarjeta Coste / Ahorro",
+    ed_starts: "Mostrar tarjeta Arranques", ed_spec: "Mostrar tarjeta Rend. Spec",
+    ed_loss: "Mostrar tarjeta Pérdida (W/K)", ed_live_cost: "Mostrar tarjeta Coste actual",
+    ed_c_ent: "Tarjeta extra", ed_c_lbl: "Etiqueta tarjeta extra",
   },
   pl: {
     default_title: "Pompa Ciepła COP Monitor", sim: "SYMULACJA", idle: "Spoczynek", live_cop: "COP Teraz",
@@ -45,8 +80,31 @@ const CARD_I18N = {
     day_cop: "COP Dzień", heating: "Ogrzewanie", dhw: "CWU", month_scop: "Miesiąc / SCOP",
     cumulative: "Łącznie", heat_power: "Ciepło / Prąd", kwh_today: "kWh dziś",
     cost_saving: "Koszt / Oszczędność", saved: "Zaoszczędzono", starts_defrost: "Starty / Defrost",
-    title_lbl: "Tytuł", prefix_lbl: "Prefiks COP Monitor (np. warmtepomp)",
+    spec_score: "Wynik Spec", ref_cop: "COP Ref.", heat_loss: "Strata ciepła", deg_days: "Stopniodni",
+    live_cost: "Koszt ciepła teraz", gas_eq: "Ekw. gazu",
+    title_lbl: "Tytuł", prefix_lbl: "Prefiks COP Monitor (np. warmtepomp)", cols_lbl: "Liczba kolumn (2–4)",
+    ed_hero: "Pokaż COP Teraz i paski mocy", ed_day: "Pokaż kafelek COP Dzień", ed_mode: "Pokaż kafelek Ogrzewanie / CWU",
+    ed_month: "Pokaż kafelek Miesiąc / SCOP", ed_kwh: "Pokaż kafelek kWh", ed_cost: "Pokaż kafelek Koszt / Oszczędność",
+    ed_starts: "Pokaż kafelek Starty / Defrost", ed_spec: "Pokaż kafelek Wynik Spec",
+    ed_loss: "Pokaż kafelek Strata (W/K)", ed_live_cost: "Pokaż kafelek Koszt teraz",
+    ed_c_ent: "Własny kafelek", ed_c_lbl: "Etykieta własnego kafelka",
   },
+};
+
+const CARD_DEFAULTS = {
+  title: "",
+  prefix: "warmtepomp",
+  columns: 3,
+  show_hero: true,
+  show_day_cop: true,
+  show_mode_cop: true,
+  show_month_scop: true,
+  show_kwh_today: true,
+  show_cost_saving: true,
+  show_starts_defrost: true,
+  show_spec_score: true,
+  show_heat_loss: true,
+  show_live_cost: false,
 };
 
 class CopMonitorCard extends HTMLElement {
@@ -58,18 +116,11 @@ class CopMonitorCard extends HTMLElement {
     const entities = Object.keys(hass.states || {});
     const live = entities.find((e) => e.endsWith("_live_cop")) || "sensor.warmtepomp_live_cop";
     const prefix = live.replace(/^sensor\./, "").replace(/_live_cop$/, "");
-    return {
-      title: "",
-      prefix,
-    };
+    return { ...CARD_DEFAULTS, prefix };
   }
 
   setConfig(config) {
-    this._config = {
-      title: "",
-      prefix: "warmtepomp",
-      ...config,
-    };
+    this._config = { ...CARD_DEFAULTS, ...config };
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
     }
@@ -96,9 +147,7 @@ class CopMonitorCard extends HTMLElement {
 
   _val(suffix, fallback = "—") {
     const st = this._ent(suffix);
-    if (!st || ["unknown", "unavailable", "None", ""].includes(st.state)) {
-      return fallback;
-    }
+    if (!st || ["unknown", "unavailable", "None", ""].includes(st.state)) return fallback;
     return st.state;
   }
 
@@ -119,6 +168,8 @@ class CopMonitorCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this.shadowRoot) return;
+    const cfg = this._config;
+    const cols = Math.max(2, Math.min(4, Number(cfg.columns) || 3));
 
     const liveSt = this._ent("live_cop");
     const attrs = liveSt?.attributes || {};
@@ -144,6 +195,12 @@ class CopMonitorCard extends HTMLElement {
     const defrostCycles = this._ent("defrost_verbruik_vandaag")?.attributes?.defrost_cycles ?? 0;
     const costHeat = this._num("kosten_per_kwh_warmte", 3);
     const gasSaving = this._num("besparing_t_o_v_aardgas_vandaag", 2);
+    const specScore = this._num("prestatiescore_t_o_v_spec", 1);
+    const refCop = this._ent("prestatiescore_t_o_v_spec")?.attributes?.reference_cop ?? "—";
+    const heatLoss = this._num("warmteverliescoefficient", 1);
+    const degDays = this._num("graaddagen_vandaag", 1);
+    const liveCost = this._num("live_kosten_per_kwh_warmte", 3);
+    const gasCostEq = this._ent("live_kosten_per_kwh_warmte")?.attributes?.gas_cost_per_kwh_heat ?? "—";
 
     const elecW = Number(attrs.electric_power_w || 0);
     const thermalW = Number(attrs.thermal_power_w || 0);
@@ -157,141 +214,60 @@ class CopMonitorCard extends HTMLElement {
     const elecPct = Math.min(100, Math.round((elecW / barMax) * 100));
     const thermalPct = Math.min(100, Math.round((thermalW / barMax) * 100));
     const copColor = this._copColor(liveCop);
-    const title = this._config.title || this._t("default_title");
+    const title = cfg.title || this._t("default_title");
+
+    const tiles = [];
+    const addTile = (lbl, val, sub = "") => {
+      tiles.push(`<div class="tile"><div class="tile-lbl">${lbl}</div><div class="tile-val">${val}</div>${sub ? `<div class="tile-sub">${sub}</div>` : ""}</div>`);
+    };
+
+    if (cfg.show_day_cop !== false) addTile(this._t("day_cop"), dagCop, `H2: ${dagCopH2}`);
+    if (cfg.show_mode_cop !== false) addTile(this._t("heating"), heatCop, `${this._t("dhw")}: ${dhwCop}`);
+    if (cfg.show_month_scop !== false) addTile(this._t("month_scop"), `${maandCop} / ${totaalScop}`, this._t("cumulative"));
+    if (cfg.show_kwh_today !== false) addTile(this._t("heat_power"), `${thermalKwh} / ${elecKwh}`, this._t("kwh_today"));
+    if (cfg.show_cost_saving !== false) addTile(this._t("cost_saving"), `€${costHeat}`, `${this._t("saved")}: €${gasSaving}`);
+    if (cfg.show_starts_defrost !== false) addTile(this._t("starts_defrost"), `${starts}x / ${defrostCycles}x`, `Run: ${avgRun}m · BUH ${buhKwh} kWh`);
+    if (cfg.show_spec_score) addTile(this._t("spec_score"), `${specScore}%`, `${this._t("ref_cop")}: ${refCop}`);
+    if (cfg.show_heat_loss) addTile(this._t("heat_loss"), `${heatLoss} W/K`, `${this._t("deg_days")}: ${degDays} Kd`);
+    if (cfg.show_live_cost) addTile(this._t("live_cost"), `€${liveCost}`, `${this._t("gas_eq")}: €${gasCostEq}`);
+
+    for (let i = 1; i <= 4; i++) {
+      const entId = cfg[`custom_${i}_entity`];
+      if (!entId) continue;
+      const st = this._hass.states[entId];
+      const lbl = cfg[`custom_${i}_label`] || st?.attributes?.friendly_name || entId;
+      const raw = st ? st.state : "—";
+      const unit = st?.attributes?.unit_of_measurement ? ` ${st.attributes.unit_of_measurement}` : "";
+      const val = ["unknown", "unavailable", "None", ""].includes(raw) ? "—" : `${raw}${unit}`;
+      addTile(lbl, val);
+    }
 
     this.shadowRoot.innerHTML = `
       <style>
-        ha-card {
-          padding: 16px;
-          font-family: var(--paper-font-body1_-_font-family, sans-serif);
-        }
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 14px;
-        }
-        .title {
-          font-size: 16px;
-          font-weight: 600;
-          color: var(--primary-text-color);
-        }
-        .badges {
-          display: flex;
-          gap: 6px;
-          align-items: center;
-        }
-        .badge {
-          font-size: 11px;
-          font-weight: 600;
-          padding: 3px 8px;
-          border-radius: 999px;
-          background: rgba(var(--rgb-primary-color, 0, 122, 255), 0.14);
-          color: var(--primary-text-color);
-        }
-        .badge.sim {
-          background: rgba(243, 156, 18, 0.22);
-          color: #f39c12;
-        }
-        .hero {
-          display: grid;
-          grid-template-columns: auto 1fr;
-          gap: 16px;
-          align-items: center;
-          padding: 12px 14px;
-          border-radius: 12px;
-          background: rgba(127, 127, 127, 0.08);
-          margin-bottom: 14px;
-        }
-        .cop-big {
-          text-align: center;
-          min-width: 82px;
-        }
-        .cop-val {
-          font-size: 30px;
-          font-weight: 700;
-          line-height: 1.1;
-          color: ${copColor};
-        }
-        .cop-lbl {
-          font-size: 11px;
-          color: var(--secondary-text-color);
-          margin-top: 2px;
-        }
-        .bars {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .bar-row {
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-        }
-        .bar-meta {
-          display: flex;
-          justify-content: space-between;
-          font-size: 12px;
-          color: var(--secondary-text-color);
-        }
-        .bar-meta strong {
-          color: var(--primary-text-color);
-        }
-        .track {
-          height: 7px;
-          border-radius: 999px;
-          background: rgba(127, 127, 127, 0.18);
-          overflow: hidden;
-        }
-        .fill-th {
-          height: 100%;
-          width: ${thermalPct}%;
-          background: linear-gradient(90deg, #00b4d8, #2ecc71);
-          border-radius: 999px;
-        }
-        .fill-el {
-          height: 100%;
-          width: ${elecPct}%;
-          background: linear-gradient(90deg, #ff9f43, #ee5253);
-          border-radius: 999px;
-        }
-        .sub-meta {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          font-size: 11px;
-          color: var(--secondary-text-color);
-          margin-top: 2px;
-        }
-        .grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 8px;
-          margin-bottom: 10px;
-        }
-        .tile {
-          padding: 9px 10px;
-          border-radius: 10px;
-          background: rgba(127, 127, 127, 0.07);
-        }
-        .tile-lbl {
-          font-size: 11px;
-          color: var(--secondary-text-color);
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .tile-val {
-          font-size: 15px;
-          font-weight: 600;
-          color: var(--primary-text-color);
-          margin-top: 2px;
-        }
-        .tile-sub {
-          font-size: 10px;
-          color: var(--secondary-text-color);
-          margin-top: 1px;
-        }
+        ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, sans-serif); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .title { font-size: 16px; font-weight: 600; color: var(--primary-text-color); }
+        .badges { display: flex; gap: 6px; align-items: center; }
+        .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(var(--rgb-primary-color, 0, 122, 255), 0.14); color: var(--primary-text-color); }
+        .badge.sim { background: rgba(243, 156, 18, 0.22); color: #f39c12; }
+        .hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 12px 14px; border-radius: 12px; background: rgba(127, 127, 127, 0.08); margin-bottom: 14px; }
+        .cop-big { text-align: center; min-width: 82px; }
+        .cop-val { font-size: 30px; font-weight: 700; line-height: 1.1; color: ${copColor}; }
+        .cop-lbl { font-size: 11px; color: var(--secondary-text-color); margin-top: 2px; }
+        .bars { display: flex; flex-direction: column; gap: 8px; }
+        .bar-row { display: flex; flex-direction: column; gap: 3px; }
+        .bar-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--secondary-text-color); }
+        .bar-meta strong { color: var(--primary-text-color); }
+        .track { height: 7px; border-radius: 999px; background: rgba(127, 127, 127, 0.18); overflow: hidden; }
+        .fill-th { height: 100%; width: ${thermalPct}%; background: linear-gradient(90deg, #00b4d8, #2ecc71); border-radius: 999px; }
+        .fill-el { height: 100%; width: ${elecPct}%; background: linear-gradient(90deg, #ff9f43, #ee5253); border-radius: 999px; }
+        .sub-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--secondary-text-color); margin-top: 2px; }
+        .grid { display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 8px; }
+        @media (max-width: 480px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+        .tile { padding: 9px 10px; border-radius: 10px; background: rgba(127, 127, 127, 0.07); min-width: 0; }
+        .tile-lbl { font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tile-val { font-size: 15px; font-weight: 600; color: var(--primary-text-color); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tile-sub { font-size: 10px; color: var(--secondary-text-color); margin-top: 1px; }
       </style>
       <ha-card>
         <div class="header">
@@ -302,6 +278,7 @@ class CopMonitorCard extends HTMLElement {
           </div>
         </div>
 
+        ${cfg.show_hero !== false ? `
         <div class="hero">
           <div class="cop-big">
             <div class="cop-val">${liveCop}</div>
@@ -322,40 +299,9 @@ class CopMonitorCard extends HTMLElement {
               <span>${this._t("exergy")}: <b>${exergy}%</b> (Carnot ${carnot})</span>
             </div>
           </div>
-        </div>
+        </div>` : ""}
 
-        <div class="grid">
-          <div class="tile">
-            <div class="tile-lbl">${this._t("day_cop")}</div>
-            <div class="tile-val">${dagCop}</div>
-            <div class="tile-sub">H2: ${dagCopH2}</div>
-          </div>
-          <div class="tile">
-            <div class="tile-lbl">${this._t("heating")}</div>
-            <div class="tile-val">${heatCop}</div>
-            <div class="tile-sub">${this._t("dhw")}: ${dhwCop}</div>
-          </div>
-          <div class="tile">
-            <div class="tile-lbl">${this._t("month_scop")}</div>
-            <div class="tile-val">${maandCop} / ${totaalScop}</div>
-            <div class="tile-sub">${this._t("cumulative")}</div>
-          </div>
-          <div class="tile">
-            <div class="tile-lbl">${this._t("heat_power")}</div>
-            <div class="tile-val">${thermalKwh} / ${elecKwh}</div>
-            <div class="tile-sub">${this._t("kwh_today")}</div>
-          </div>
-          <div class="tile">
-            <div class="tile-lbl">${this._t("cost_saving")}</div>
-            <div class="tile-val">€${costHeat}</div>
-            <div class="tile-sub">${this._t("saved")}: €${gasSaving}</div>
-          </div>
-          <div class="tile">
-            <div class="tile-lbl">${this._t("starts_defrost")}</div>
-            <div class="tile-val">${starts}x / ${defrostCycles}x</div>
-            <div class="tile-sub">Run: ${avgRun}m · BUH ${buhKwh} kWh</div>
-          </div>
-        </div>
+        ${tiles.length ? `<div class="grid">${tiles.join("")}</div>` : ""}
       </ha-card>
     `;
   }
@@ -367,7 +313,7 @@ if (!customElements.get("cop-monitor-card")) {
 
 class CopMonitorCardEditor extends HTMLElement {
   setConfig(config) {
-    this._config = { title: "", prefix: "warmtepomp", ...config };
+    this._config = { ...CARD_DEFAULTS, ...config };
     this._render();
   }
 
@@ -386,13 +332,7 @@ class CopMonitorCardEditor extends HTMLElement {
       this._form.computeLabel = (s) => s.label || s.name;
       this._form.addEventListener("value-changed", (ev) => {
         this._config = ev.detail.value;
-        this.dispatchEvent(
-          new CustomEvent("config-changed", {
-            detail: { config: this._config },
-            bubbles: true,
-            composed: true,
-          })
-        );
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
       });
       this.shadowRoot.appendChild(this._form);
     }
@@ -401,6 +341,25 @@ class CopMonitorCardEditor extends HTMLElement {
     this._form.schema = [
       { name: "title", label: tr.title_lbl, selector: { text: {} } },
       { name: "prefix", label: tr.prefix_lbl, selector: { text: {} } },
+      { name: "columns", label: tr.cols_lbl, selector: { number: { min: 2, max: 4, step: 1, mode: "box" } } },
+      { name: "show_hero", label: tr.ed_hero, selector: { boolean: {} } },
+      { name: "show_day_cop", label: tr.ed_day, selector: { boolean: {} } },
+      { name: "show_mode_cop", label: tr.ed_mode, selector: { boolean: {} } },
+      { name: "show_month_scop", label: tr.ed_month, selector: { boolean: {} } },
+      { name: "show_kwh_today", label: tr.ed_kwh, selector: { boolean: {} } },
+      { name: "show_cost_saving", label: tr.ed_cost, selector: { boolean: {} } },
+      { name: "show_starts_defrost", label: tr.ed_starts, selector: { boolean: {} } },
+      { name: "show_spec_score", label: tr.ed_spec, selector: { boolean: {} } },
+      { name: "show_heat_loss", label: tr.ed_loss, selector: { boolean: {} } },
+      { name: "show_live_cost", label: tr.ed_live_cost, selector: { boolean: {} } },
+      { name: "custom_1_entity", label: `${tr.ed_c_ent} 1`, selector: { entity: {} } },
+      { name: "custom_1_label", label: `${tr.ed_c_lbl} 1`, selector: { text: {} } },
+      { name: "custom_2_entity", label: `${tr.ed_c_ent} 2`, selector: { entity: {} } },
+      { name: "custom_2_label", label: `${tr.ed_c_lbl} 2`, selector: { text: {} } },
+      { name: "custom_3_entity", label: `${tr.ed_c_ent} 3`, selector: { entity: {} } },
+      { name: "custom_3_label", label: `${tr.ed_c_lbl} 3`, selector: { text: {} } },
+      { name: "custom_4_entity", label: `${tr.ed_c_ent} 4`, selector: { entity: {} } },
+      { name: "custom_4_label", label: `${tr.ed_c_lbl} 4`, selector: { text: {} } },
     ];
   }
 }
@@ -415,6 +374,6 @@ if (!window.customCards.some((c) => c.type === "cop-monitor-card")) {
     type: "cop-monitor-card",
     name: "COP Monitor Card",
     preview: true,
-    description: "Live COP, power bars, Daily/Monthly/Total SCOP, exergy and savings.",
+    description: "Customizable KPI card with toggles, column control, and up to 4 custom entity tiles.",
   });
 }

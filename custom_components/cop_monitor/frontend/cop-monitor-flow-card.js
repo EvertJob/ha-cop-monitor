@@ -6,6 +6,9 @@ const FLOW_I18N = {
     house: "WONING / VLOERVERW.", goal: "Doel", dhw: "TAPWATER (DHW)", heating_up: "● Aan het opwarmen", standby: "Stand-by",
     on: "AAN", off: "UIT",
     ch_thermo: "Thermostaat", ch_flowsw: "Flowswitch", ch_wpump: "Waterpomp", ch_circ: "Circulatie", ch_reheat: "Reheat", ch_freeze: "Vriesbev.", ch_silent: "Stille modus",
+    ed_show_dhw_tank: "Tapwaterboiler (DHW) tonen", ed_show_chips: "Statuschips onderaan tonen",
+    ed_c1_ent: "Extra chip 1: Entity", ed_c1_lbl: "Extra chip 1: Label",
+    ed_c2_ent: "Extra chip 2: Entity", ed_c2_lbl: "Extra chip 2: Label",
   },
   en: {
     default_title: "Heat Pump Live Schematic", idle: "Idle", outdoor: "OUTDOOR UNIT",
@@ -14,6 +17,9 @@ const FLOW_I18N = {
     house: "HOUSE / FLOOR HEAT.", goal: "Target", dhw: "DHW TANK", heating_up: "● Heating up", standby: "Standby",
     on: "ON", off: "OFF",
     ch_thermo: "Thermostat", ch_flowsw: "Flow switch", ch_wpump: "Water pump", ch_circ: "Circulation", ch_reheat: "Reheat", ch_freeze: "Freeze prot.", ch_silent: "Silent mode",
+    ed_show_dhw_tank: "Show DHW tank", ed_show_chips: "Show bottom status chips",
+    ed_c1_ent: "Extra chip 1: Entity", ed_c1_lbl: "Extra chip 1: Label",
+    ed_c2_ent: "Extra chip 2: Entity", ed_c2_lbl: "Extra chip 2: Label",
   },
   de: {
     default_title: "Wärmepumpe Live-Schema", idle: "Ruhe", outdoor: "AUSSENGERÄT",
@@ -22,6 +28,9 @@ const FLOW_I18N = {
     house: "HAUS / FUSSBODENH.", goal: "Ziel", dhw: "WARMWASSER (DHW)", heating_up: "● Heizt auf", standby: "Stand-by",
     on: "EIN", off: "AUS",
     ch_thermo: "Thermostat", ch_flowsw: "Strömungss.", ch_wpump: "Wasserpumpe", ch_circ: "Zirkulation", ch_reheat: "Nachheizung", ch_freeze: "Frostschutz", ch_silent: "Flüstermodus",
+    ed_show_dhw_tank: "Warmwasserspeicher (DHW) anzeigen", ed_show_chips: "Status-Chips unten anzeigen",
+    ed_c1_ent: "Extra-Chip 1: Entität", ed_c1_lbl: "Extra-Chip 1: Beschriftung",
+    ed_c2_ent: "Extra-Chip 2: Entität", ed_c2_lbl: "Extra-Chip 2: Beschriftung",
   },
   fr: {
     default_title: "Schéma PAC en direct", idle: "Repos", outdoor: "UNITÉ EXT.",
@@ -30,6 +39,9 @@ const FLOW_I18N = {
     house: "MAISON / PLANCHER", goal: "Cible", dhw: "BALLON ECS", heating_up: "● En chauffe", standby: "Veille",
     on: "ON", off: "OFF",
     ch_thermo: "Thermostat", ch_flowsw: "Débitstat", ch_wpump: "Pompe eau", ch_circ: "Circulation", ch_reheat: "Appoint", ch_freeze: "Antigel", ch_silent: "Mode silencieux",
+    ed_show_dhw_tank: "Afficher le ballon ECS (DHW)", ed_show_chips: "Afficher les puces d'état en bas",
+    ed_c1_ent: "Puce extra 1 : Entité", ed_c1_lbl: "Puce extra 1 : Libellé",
+    ed_c2_ent: "Puce extra 2 : Entité", ed_c2_lbl: "Puce extra 2 : Libellé",
   },
   es: {
     default_title: "Esquema Bomba de Calor", idle: "Reposo", outdoor: "UNIDAD EXT.",
@@ -38,6 +50,9 @@ const FLOW_I18N = {
     house: "VIVIENDA / SUELO", goal: "Obj.", dhw: "DEPÓSITO ACS", heating_up: "● Calentando", standby: "Stand-by",
     on: "ON", off: "OFF",
     ch_thermo: "Termostato", ch_flowsw: "Interruptor flujo", ch_wpump: "Bomba agua", ch_circ: "Circulación", ch_reheat: "Apoyo", ch_freeze: "Antihielo", ch_silent: "Modo silencio",
+    ed_show_dhw_tank: "Mostrar depósito ACS (DHW)", ed_show_chips: "Mostrar chips de estado inferiores",
+    ed_c1_ent: "Chip extra 1: Entidad", ed_c1_lbl: "Chip extra 1: Etiqueta",
+    ed_c2_ent: "Chip extra 2: Entidad", ed_c2_lbl: "Chip extra 2: Etiqueta",
   },
   pl: {
     default_title: "Schemat Pompy Ciepła", idle: "Spoczynek", outdoor: "JEDN. ZEWN.",
@@ -46,6 +61,9 @@ const FLOW_I18N = {
     house: "DOM / PODŁOGÓWKA", goal: "Cel", dhw: "ZASOBNIK CWU", heating_up: "● Podgrzewanie", standby: "Czuwanie",
     on: "WŁ.", off: "WYŁ.",
     ch_thermo: "Termostat", ch_flowsw: "Czujnik przepł.", ch_wpump: "Pompa wody", ch_circ: "Cyrkulacja", ch_reheat: "Dogrzewanie", ch_freeze: "Ochr. mróz", ch_silent: "Tryb cichy",
+    ed_show_dhw_tank: "Pokaż zasobnik CWU (DHW)", ed_show_chips: "Pokaż dolne chipy statusu",
+    ed_c1_ent: "Dodatkowy chip 1: Encja", ed_c1_lbl: "Dodatkowy chip 1: Etykieta",
+    ed_c2_ent: "Dodatkowy chip 2: Encja", ed_c2_lbl: "Dodatkowy chip 2: Etykieta",
   },
 };
 
@@ -68,6 +86,8 @@ class CopMonitorFlowCard extends HTMLElement {
     this._config = {
       title: "",
       prefix: "warmtepomp",
+      show_dhw_tank: true,
+      show_chips: true,
       ...config,
     };
     if (!this.shadowRoot) {
@@ -292,13 +312,15 @@ class CopMonitorFlowCard extends HTMLElement {
           <path d="M 455 122 L 422 122 L 422 195 L 358 195" class="pipe-bg"/>
           <path d="M 455 122 L 422 122 L 422 195 L 358 195" data-ref="pipeHouseRet" class="pipe-static" stroke="#38bdf8"/>
 
-          <!-- PIPES: 3-way valve -> DHW Tank -->
-          <path d="M 405 135 L 405 225 L 465 225" class="pipe-bg"/>
-          <path d="M 405 135 L 405 225 L 465 225" data-ref="pipeDhwSup" class="pipe-static" stroke="#ef4444"/>
+          <g data-ref="dhwPipes">
+            <!-- PIPES: 3-way valve -> DHW Tank -->
+            <path d="M 405 135 L 405 225 L 465 225" class="pipe-bg"/>
+            <path d="M 405 135 L 405 225 L 465 225" data-ref="pipeDhwSup" class="pipe-static" stroke="#ef4444"/>
 
-          <!-- PIPES: DHW Return -> Hydrobox -->
-          <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="pipe-bg"/>
-          <path d="M 465 258 L 385 258 L 385 195 L 358 195" data-ref="pipeDhwRet" class="pipe-static" stroke="#38bdf8"/>
+            <!-- PIPES: DHW Return -> Hydrobox -->
+            <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="pipe-bg"/>
+            <path d="M 465 258 L 385 258 L 385 195 L 358 195" data-ref="pipeDhwRet" class="pipe-static" stroke="#38bdf8"/>
+          </g>
 
           <!-- 3-WAY VALVE -->
           <circle cx="405" cy="135" r="10" fill="var(--card-background-color, #1c1c1e)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
@@ -361,11 +383,13 @@ class CopMonitorFlowCard extends HTMLElement {
           <path d="M 476 126 H 604 V 135 H 484 V 143 H 598" data-ref="floorLoop" fill="none" stroke="rgba(127,127,127,0.35)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
           <!-- DHW TANK -->
-          <rect x="465" y="176" width="150" height="118" rx="22" fill="url(#tankGrad)" stroke="rgba(127,127,127,0.38)" stroke-width="1.4"/>
-          <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9" data-ref="lblDhw"></text>
-          <text x="540" y="226" text-anchor="middle" class="val" style="fill:#fff; font-size:18px" data-ref="tankVal"></text>
-          <text x="540" y="246" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="tankSetVal"></text>
-          <text x="540" y="272" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="dhwStatus"></text>
+          <g data-ref="dhwTank">
+            <rect x="465" y="176" width="150" height="118" rx="22" fill="url(#tankGrad)" stroke="rgba(127,127,127,0.38)" stroke-width="1.4"/>
+            <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9" data-ref="lblDhw"></text>
+            <text x="540" y="226" text-anchor="middle" class="val" style="fill:#fff; font-size:18px" data-ref="tankVal"></text>
+            <text x="540" y="246" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="tankSetVal"></text>
+            <text x="540" y="272" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="dhwStatus"></text>
+          </g>
         </svg>
 
         <div class="chips" data-ref="chips" style="display:none"></div>
@@ -530,9 +554,19 @@ class CopMonitorFlowCard extends HTMLElement {
     this._setText(els.roomSetVal, `${this._t("goal")}: ${roomSetVal} °C`);
     this._setAttr(els.floorLoop, "stroke", houseActive ? flowColor : "rgba(127,127,127,0.35)");
 
+    const showDhw = this._config.show_dhw_tank !== false;
+    els.dhwPipes.style.display = showDhw ? "" : "none";
+    els.dhwTank.style.display = showDhw ? "" : "none";
+
     this._setText(els.tankVal, `${tankVal} °C`);
     this._setText(els.tankSetVal, `${this._t("goal")}: ${tankSetVal} °C`);
     this._setText(els.dhwStatus, dhwActive ? this._t("heating_up") : this._t("standby"));
+
+    const showChips = this._config.show_chips !== false;
+    if (!showChips) {
+      els.chips.style.display = "none";
+      return;
+    }
 
     const statusChips = [
       thermoSt ? { lbl: this._t("ch_thermo"), on: this._isOn(thermoSt) } : null,
@@ -542,16 +576,37 @@ class CopMonitorFlowCard extends HTMLElement {
       reheatSt ? { lbl: this._t("ch_reheat"), on: this._isOn(reheatSt) } : null,
       freezeSt ? { lbl: this._t("ch_freeze"), on: this._isOn(freezeSt) } : null,
       silentSt ? { lbl: this._t("ch_silent"), on: this._isOn(silentSt) } : null,
-    ].filter(Boolean);
+    ]
+      .filter(Boolean)
+      .map((c) => ({ lbl: c.lbl, text: c.on ? this._t("on") : this._t("off"), on: c.on }));
 
-    const chipsHtml = statusChips
-      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${c.on ? this._t("on") : this._t("off")}</span>`)
+    const customChips = [1, 2]
+      .map((i) => {
+        const entId = this._config[`custom_chip_${i}_entity`];
+        if (!entId) return null;
+        const st = this._hass.states[entId];
+        if (!st) return null;
+        const lbl = this._config[`custom_chip_${i}_label`] || st.attributes?.friendly_name || entId;
+        const raw = String(st.state || "");
+        const low = raw.toLowerCase();
+        if (["on", "off", "true", "false", "aan", "uit", "1", "0"].includes(low)) {
+          const on = this._isOn(st);
+          return { lbl, text: on ? this._t("on") : this._t("off"), on };
+        }
+        const unit = st.attributes?.unit_of_measurement ? ` ${st.attributes.unit_of_measurement}` : "";
+        return { lbl, text: `${raw}${unit}`, on: low !== "unavailable" && low !== "unknown" && low !== "idle" && low !== "off" };
+      })
+      .filter(Boolean);
+
+    const allChips = [...statusChips, ...customChips];
+    const chipsHtml = allChips
+      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${c.text}</span>`)
       .join("");
     if (this._lastChipsHtml !== chipsHtml) {
       this._lastChipsHtml = chipsHtml;
-      els.chips.style.display = statusChips.length ? "" : "none";
       els.chips.innerHTML = chipsHtml;
     }
+    els.chips.style.display = allChips.length ? "" : "none";
   }
 }
 
@@ -587,11 +642,19 @@ class CopMonitorFlowCardEditor extends HTMLElement {
       });
       this.shadowRoot.appendChild(this._form);
     }
+    const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();
+    const tr = FLOW_I18N[lang] || FLOW_I18N.en;
     this._form.hass = this._hass;
-    this._form.data = this._config || {};
+    this._form.data = { show_dhw_tank: true, show_chips: true, ...this._config };
     this._form.schema = [
       { name: "title", label: "Titel", selector: { text: {} } },
       { name: "prefix", label: "COP Monitor prefix (bijv. warmtepomp)", selector: { text: {} } },
+      { name: "show_dhw_tank", label: tr.ed_show_dhw_tank, selector: { boolean: {} } },
+      { name: "show_chips", label: tr.ed_show_chips, selector: { boolean: {} } },
+      { name: "custom_chip_1_entity", label: tr.ed_c1_ent, selector: { entity: {} } },
+      { name: "custom_chip_1_label", label: tr.ed_c1_lbl, selector: { text: {} } },
+      { name: "custom_chip_2_entity", label: tr.ed_c2_ent, selector: { entity: {} } },
+      { name: "custom_chip_2_label", label: tr.ed_c2_lbl, selector: { text: {} } },
       { name: "live_cop_entity", label: "Live COP sensor", selector: { entity: { domain: "sensor" } } },
       { name: "power_entity", label: "Elektrisch vermogen (W)", selector: { entity: { domain: "sensor" } } },
       { name: "buh_power_entity", label: "BUH vermogen (W)", selector: { entity: { domain: "sensor" } } },

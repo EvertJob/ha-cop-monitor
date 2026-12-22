@@ -4,6 +4,18 @@ All notable changes, new features, and bug fixes for **COP Monitor for Home Assi
 
 ---
 
+## [v3.3.0] — 2026-12-22
+
+### Added
+- **Full GUI Customization, Section Toggles & Custom Entity Tiles across all 4 Lovelace Cards ([#21](https://github.com/EvertJob/ha-cop-monitor/issues/21)):**
+  - **`cop-monitor-card`:** Added visual GUI toggles for every section/KPI (`show_hero`, `show_day_cop`, `show_mode_cop`, `show_month_scop`, `show_kwh_today`, `show_cost_saving`, `show_starts_defrost`, `show_spec_score`, `show_heat_loss`, `show_live_cost`), configurable grid columns (`2`–`4`), and 4 custom entity tile slots (`custom_1_entity`/`label` through `custom_4_entity`/`label`) with automatic numeric/unit formatting.
+  - **`cop-monitor-banner-card`:** Added visual GUI toggles (`show_integral`, `show_power_in`, `show_power_out`, `show_cop_scop`) and 2 custom extra metric slots (`extra_1_entity`/`label`, `extra_2_entity`/`label`).
+  - **`cop-monitor-curve-card`:** Added visual GUI toggles and defaults (`show_legend`, `show_silent_bar`, `show_season_box`, `show_period_compare`, `default_zoom`, `default_period`).
+  - **`cop-monitor-flow-card`:** Added visual GUI toggles (`show_dhw_tank`, `show_chips`) and 2 custom bottom status chip slots (`custom_chip_1_entity`/`label`, `custom_chip_2_entity`/`label`) supporting both binary and sensor entities.
+  - All new options and editor labels are localized in all 6 supported languages (`EN`, `NL`, `DE`, `FR`, `ES`, `PL`).
+
+---
+
 ## [v3.2.0] — 2026-12-22
 
 ### Added

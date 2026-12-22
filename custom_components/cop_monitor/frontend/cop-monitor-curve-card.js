@@ -12,6 +12,8 @@ const CURVE_I18N = {
     from: "Van", to: "t/m", no_prev: " (geen data van vorig jaar voor deze periode)", avg_cop: "Gem. COP", elec_use: "Stroomverbruik", heat_out: "Warmteopbrengst",
     kwh_hdd: "kWh / Graaddag", last_yr: "Vorig jaar", out_avg: "Buiten gem", no_hist: "Geen historische statistieken gevonden voor deze periode.",
     title_lbl: "Titel", prefix_lbl: "COP Monitor prefix (bijv. warmtepomp)",
+    ed_leg: "Toon legenda-knoppen", ed_sil: "Toon stille-modus-balk", ed_seas: "Toon stookseizoen SCOP",
+    ed_cmp: "Toon periode- & jaarvergelijking", ed_zoom: "Start ingezoomd op actief bereik", ed_per: "Standaard vergelijkingsperiode",
   },
   en: {
     default_title: "Heat demand vs. outside temperature",
@@ -26,6 +28,8 @@ const CURVE_I18N = {
     from: "From", to: "to", no_prev: " (no last-year data for this period)", avg_cop: "Avg. COP", elec_use: "Electricity", heat_out: "Heat output",
     kwh_hdd: "kWh / Degree-day", last_yr: "Last year", out_avg: "Outside avg", no_hist: "No historical statistics found for this period.",
     title_lbl: "Title", prefix_lbl: "COP Monitor prefix (e.g. warmtepomp)",
+    ed_leg: "Show legend buttons", ed_sil: "Show silent-mode bar", ed_seas: "Show heating season SCOP",
+    ed_cmp: "Show period & YoY comparison", ed_zoom: "Start zoomed to active range", ed_per: "Default comparison period",
   },
   de: {
     default_title: "Wärmebedarf vs. Außentemperatur",
@@ -40,6 +44,8 @@ const CURVE_I18N = {
     from: "Von", to: "bis", no_prev: " (keine Vorjahresdaten für diesen Zeitraum)", avg_cop: "Ø COP", elec_use: "Stromverbrauch", heat_out: "Wärmeertrag",
     kwh_hdd: "kWh / Heizgradtag", last_yr: "Vorjahr", out_avg: "Außen Ø", no_hist: "Keine historischen Statistiken für diesen Zeitraum gefunden.",
     title_lbl: "Titel", prefix_lbl: "COP Monitor Präfix (z. B. warmtepomp)",
+    ed_leg: "Legenden-Schaltflächen anzeigen", ed_sil: "Flüsterbetrieb-Leiste anzeigen", ed_seas: "Heizsaison-SCOP anzeigen",
+    ed_cmp: "Zeitraum- & Vorjahresvergleich anzeigen", ed_zoom: "Auf Aktivbereich gezoomt starten", ed_per: "Standard-Vergleichszeitraum",
   },
   fr: {
     default_title: "Besoin de chaleur vs température extérieure",
@@ -54,6 +60,8 @@ const CURVE_I18N = {
     from: "Du", to: "au", no_prev: " (pas de données N-1 pour cette période)", avg_cop: "COP moy.", elec_use: "Électricité", heat_out: "Chaleur produite",
     kwh_hdd: "kWh / DJU", last_yr: "An dernier", out_avg: "Ext. moy.", no_hist: "Aucune statistique historique trouvée pour cette période.",
     title_lbl: "Titre", prefix_lbl: "Préfixe COP Monitor (ex. warmtepomp)",
+    ed_leg: "Afficher boutons de légende", ed_sil: "Afficher barre mode silencieux", ed_seas: "Afficher SCOP saison",
+    ed_cmp: "Afficher comparaison annuelle", ed_zoom: "Démarrer zoomé sur plage active", ed_per: "Période par défaut",
   },
   es: {
     default_title: "Demanda térmica vs. temperatura exterior",
@@ -68,6 +76,8 @@ const CURVE_I18N = {
     from: "Desde", to: "hasta", no_prev: " (sin datos del año anterior)", avg_cop: "COP med.", elec_use: "Consumo eléc.", heat_out: "Calor generado",
     kwh_hdd: "kWh / Grado-día", last_yr: "Año ant.", out_avg: "Ext. med.", no_hist: "No se encontraron estadísticas históricas para este periodo.",
     title_lbl: "Título", prefix_lbl: "Prefijo COP Monitor (ej. warmtepomp)",
+    ed_leg: "Mostrar botones de leyenda", ed_sil: "Mostrar barra modo silencio", ed_seas: "Mostrar SCOP temporada",
+    ed_cmp: "Mostrar comparación anual", ed_zoom: "Iniciar con zoom activo", ed_per: "Periodo predeterminado",
   },
   pl: {
     default_title: "Zapotrzebowanie na ciepło vs temp. zewnętrzna",
@@ -82,6 +92,8 @@ const CURVE_I18N = {
     from: "Od", to: "do", no_prev: " (brak danych z ubiegłego roku)", avg_cop: "Śr. COP", elec_use: "Zużycie prądu", heat_out: "Uzysk ciepła",
     kwh_hdd: "kWh / Stopniodzień", last_yr: "Ub. rok", out_avg: "Śr. zew.", no_hist: "Brak danych historycznych dla tego okresu.",
     title_lbl: "Tytuł", prefix_lbl: "Prefiks COP Monitor (np. warmtepomp)",
+    ed_leg: "Pokaż przyciski legendy", ed_sil: "Pokaż pasek trybu cichego", ed_seas: "Pokaż SCOP sezonu",
+    ed_cmp: "Pokaż porównanie okresów", ed_zoom: "Uruchom z powiększeniem zakresu", ed_per: "Domyślny okres",
   },
 };
 
@@ -104,6 +116,12 @@ class CopMonitorCurveCard extends HTMLElement {
     this._config = {
       title: "",
       prefix: "warmtepomp",
+      show_legend: true,
+      show_silent_bar: true,
+      show_season_box: true,
+      show_period_compare: true,
+      default_zoom: false,
+      default_period: "season",
       ...config,
     };
     this._visible = {
@@ -114,9 +132,9 @@ class CopMonitorCurveCard extends HTMLElement {
       ref: true,
       scatter: true,
     };
-    this._zoomActive = false;
+    this._zoomActive = Boolean(this._config.default_zoom);
     this._hoverIdx = null;
-    this._period = "season";
+    this._period = this._config.default_period || "season";
     this._customStart = "";
     this._customEnd = "";
     this._periodData = null;
@@ -580,6 +598,7 @@ class CopMonitorCurveCard extends HTMLElement {
           </div>
         </div>
 
+        ${this._config.show_legend !== false ? `
         <div class="legend">
           ${leg("cop", "#3b82f6", this._t("leg_cop"))}
           ${leg("thermal", "#e67e22", this._t("leg_th"))}
@@ -587,7 +606,7 @@ class CopMonitorCurveCard extends HTMLElement {
           ${leg("room", "#eab308", this._t("leg_room"))}
           ${leg("ref", "#60a5fa", this._t("leg_ref"))}
           ${leg("scatter", "#10b981", this._t("leg_pts"))}
-        </div>
+        </div>` : ""}
 
         <div class="chart-wrap">
           <div class="tooltip"></div>
@@ -623,9 +642,11 @@ class CopMonitorCurveCard extends HTMLElement {
           </svg>
         </div>
 
+        ${this._config.show_silent_bar !== false ? `
         <div class="sub" style="margin-left:42px; margin-bottom:2px">${this._t("silent_hdr")}</div>
-        <div class="silent-bar">${silentCells.join("")}</div>
+        <div class="silent-bar">${silentCells.join("")}</div>` : ""}
 
+        ${this._config.show_season_box !== false ? `
         <div class="season-box">
           <div class="season-top">
             <div>
@@ -644,9 +665,9 @@ class CopMonitorCurveCard extends HTMLElement {
             <div><div class="kpi-v">${season.elec_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("elec_heat")}</div></div>
             <div><div class="kpi-v" style="color:#a78bfa">${season.buh_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("buh_heat")}</div></div>
           </div>
-        </div>
+        </div>` : ""}
 
-        ${this._renderCompareSection()}
+        ${this._config.show_period_compare !== false ? this._renderCompareSection() : ""}
       </ha-card>
     `;
 
@@ -725,7 +746,12 @@ if (!customElements.get("cop-monitor-curve-card")) {
 
 class CopMonitorCurveCardEditor extends HTMLElement {
   setConfig(config) {
-    this._config = { title: "", prefix: "warmtepomp", ...config };
+    this._config = {
+      title: "", prefix: "warmtepomp",
+      show_legend: true, show_silent_bar: true, show_season_box: true, show_period_compare: true,
+      default_zoom: false, default_period: "season",
+      ...config,
+    };
     this._render();
   }
   set hass(hass) {
@@ -751,6 +777,25 @@ class CopMonitorCurveCardEditor extends HTMLElement {
     this._form.schema = [
       { name: "title", label: tr.title_lbl, selector: { text: {} } },
       { name: "prefix", label: tr.prefix_lbl, selector: { text: {} } },
+      { name: "show_legend", label: tr.ed_leg, selector: { boolean: {} } },
+      { name: "show_silent_bar", label: tr.ed_sil, selector: { boolean: {} } },
+      { name: "show_season_box", label: tr.ed_seas, selector: { boolean: {} } },
+      { name: "show_period_compare", label: tr.ed_cmp, selector: { boolean: {} } },
+      { name: "default_zoom", label: tr.ed_zoom, selector: { boolean: {} } },
+      {
+        name: "default_period",
+        label: tr.ed_per,
+        selector: {
+          select: {
+            options: [
+              { value: "season", label: tr.p_season },
+              { value: "30d", label: tr.p_30d },
+              { value: "month", label: tr.p_month },
+              { value: "year", label: tr.p_year },
+            ],
+          },
+        },
+      },
     ];
   }
 }
