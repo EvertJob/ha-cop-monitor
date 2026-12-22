@@ -96,6 +96,9 @@ async def async_setup_entry(
         CopDhwShareSensor(coordinator, entry),
         CopSpecPerformanceSensor(coordinator, entry),
         CopSeerSensor(coordinator, entry),
+        CopShadowOffsetSensor(coordinator, entry),
+        CopCurveTargetSensor(coordinator, entry),
+        CopCleanHoursSensor(coordinator, entry),
     ]
 
     if coordinator.price_entity:
@@ -842,4 +845,102 @@ class CopLiveHeatCostSensor(_BaseCopSensor):
                 if live_cost is not None and gas_cost is not None
                 else None
             ),
+        }
+
+
+class CopShadowOffsetSensor(_BaseCopSensor):
+    """Phase 0/1 Central Write Layer effective offset (Shadow or Active mode)."""
+
+    _attr_name = "Shadow Effectieve Offset"
+    _attr_icon = "mdi:tune-vertical"
+    _attr_native_unit_of_measurement = "°C"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_shadow_effective_offset"
+
+    @property
+    def native_value(self) -> float:
+        return self._coordinator.controller.effective_offset
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        ctrl = self._coordinator.controller
+        return {
+            "control_mode": ctrl.control_mode,
+            "optimizer_state": ctrl.optimizer_state,
+            "base_autotuner_offset": ctrl.base_autotuner_offset,
+            "price_optimizer_offset": ctrl.price_optimizer_offset,
+            "pv_surplus_w": ctrl.pv_surplus_w,
+            "pv_priority": ctrl.pv_priority,
+            "ev_phase_mode": ctrl.ev_phase_mode,
+            "heat_price_per_kwh": ctrl.heat_price_per_kwh,
+            "daikin_offset_entity": self._coordinator.daikin_offset_entity,
+        }
+
+
+class CopCurveTargetSensor(_BaseCopSensor):
+    """Calculated 2-point Daikin heating curve supply target (°C)."""
+
+    _attr_name = "Stooklijn Doeltemperatuur"
+    _attr_icon = "mdi:chart-bell-curve-cumulative"
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = "°C"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_heating_curve_target"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.controller.curve_target_for(
+            self._coordinator.calculator.last_outside_temp
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        ctrl = self._coordinator.controller
+        return {
+            "t1_out": ctrl.curve_t1_out,
+            "t1_sup": ctrl.curve_t1_sup,
+            "t2_out": ctrl.curve_t2_out,
+            "t2_sup": ctrl.curve_t2_sup,
+            "effective_offset": ctrl.effective_offset,
+        }
+
+
+class CopCleanHoursSensor(_BaseCopSensor):
+    """Clean hours collected today for RFC-002 Heating Curve Autotuner."""
+
+    _attr_name = "Autotuner Schone Meeturen"
+    _attr_icon = "mdi:clock-check-outline"
+    _attr_native_unit_of_measurement = "h"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_autotuner_clean_hours"
+
+    @property
+    def native_value(self) -> int:
+        return self._coordinator.controller.clean_hours_today
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        ctrl = self._coordinator.controller
+        return {
+            "autotuner_status": ctrl.autotuner_status,
+            "min_required_hours": 8,
+            "solar_w_m2": ctrl._last_solar_w_m2,
+            "outside_spread_c": ctrl._last_outside_spread_c,
         }

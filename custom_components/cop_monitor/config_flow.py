@@ -13,10 +13,23 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_AUX_PUMP_POWER_ENTITY,
     CONF_BUH_POWER_ENTITY,
+    CONF_CONTROL_MODE,
+    CONF_CURVE_T1_OUT,
+    CONF_CURVE_T1_SUP,
+    CONF_CURVE_T2_OUT,
+    CONF_CURVE_T2_SUP,
+    CONF_DAIKIN_OFFSET_ENTITY,
     CONF_DEFROST_ENTITY,
+    CONF_EV_MIN_SURPLUS_W,
+    CONF_EV_PHASE_MODE,
+    CONF_EV_POWER_ENTITY,
+    CONF_EV_STATUS_ENTITY,
     CONF_FLOW_ENTITY,
     CONF_FLUID_HEAT_CAPACITY,
     CONF_GAS_PRICE_PER_M3,
+    CONF_GRID_EXPORT_ENTITY,
+    CONF_GRID_POWER_ENTITY,
+    CONF_HOLIDAY_ENTITY,
     CONF_MAX_COP,
     CONF_MAX_DT_SECONDS,
     CONF_MIN_POWER_W,
@@ -25,21 +38,33 @@ from .const import (
     CONF_OUTSIDE_TEMP_ENTITY,
     CONF_POWER_ENTITY,
     CONF_PRICE_ENTITY,
+    CONF_PV_POWER_ENTITY,
+    CONF_PV_PRIORITY,
     CONF_REFERENCE_MODEL,
     CONF_RETURN_TEMP_ENTITY,
     CONF_ROOM_SETPOINT_ENTITY,
     CONF_ROOM_TEMP_ENTITY,
     CONF_SILENT_MODE_ENTITY,
+    CONF_SOLAR_RADIATION_ENTITY,
     CONF_SUPPLY_SETPOINT_ENTITY,
     CONF_SUPPLY_TEMP_ENTITY,
     CONF_THERMAL_POWER_ENTITY,
     CONF_WATER_TEMP_COMPENSATION,
+    CONF_WEATHER_ENTITY,
+    DEFAULT_CONTROL_MODE,
+    DEFAULT_CURVE_T1_OUT,
+    DEFAULT_CURVE_T1_SUP,
+    DEFAULT_CURVE_T2_OUT,
+    DEFAULT_CURVE_T2_SUP,
+    DEFAULT_EV_MIN_SURPLUS_W,
+    DEFAULT_EV_PHASE_MODE,
     DEFAULT_FLUID_HEAT_CAPACITY,
     DEFAULT_GAS_PRICE_PER_M3,
     DEFAULT_MAX_COP,
     DEFAULT_MAX_DT_SECONDS,
     DEFAULT_MIN_POWER_W,
     DEFAULT_NAME,
+    DEFAULT_PV_PRIORITY,
     DEFAULT_REFERENCE_MODEL,
     DEFAULT_WATER_TEMP_COMPENSATION,
     DOMAIN,
@@ -139,6 +164,38 @@ def _suggest_entities(hass: HomeAssistant) -> dict[str, str]:
             s = 4 + (2 if ("single" in eid_l or "normal" in eid_l) else 0)
             _consider(CONF_PRICE_ENTITY, s, eid)
 
+        if dc == "irradiance" or any(k in text for k in ("stralingsintensiteit", "irradiance", "solar_radiation")):
+            _consider(CONF_SOLAR_RADIATION_ENTITY, 7, eid)
+
+        if is_power and any(k in text for k in ("import_vermogen", "power_consumed")):
+            _consider(CONF_GRID_POWER_ENTITY, 6, eid)
+
+        if is_power and any(k in text for k in ("export_vermogen", "power_produced")):
+            _consider(CONF_GRID_EXPORT_ENTITY, 6, eid)
+
+        if is_power and any(k in text for k in ("thuis_vermogen", "easee")):
+            _consider(CONF_EV_POWER_ENTITY, 6, eid)
+
+        if any(k in eid_l for k in ("thuis_status", "easee_status")):
+            _consider(CONF_EV_STATUS_ENTITY, 6, eid)
+
+    for state in hass.states.async_all("number"):
+        eid = state.entity_id
+        text = f"{eid.lower()} {str(state.attributes.get('friendly_name', '')).lower()}"
+        if "offset" in text and ("altherma" in text or "water" in text):
+            _consider(CONF_DAIKIN_OFFSET_ENTITY, 8, eid)
+
+    for state in hass.states.async_all("binary_sensor"):
+        eid = state.entity_id
+        text = f"{eid.lower()} {str(state.attributes.get('friendly_name', '')).lower()}"
+        if "holiday" in text or "vakantie" in text:
+            _consider(CONF_HOLIDAY_ENTITY, 7, eid)
+
+    for state in hass.states.async_all("weather"):
+        eid = state.entity_id
+        if "knmi" in eid.lower() or "forecast_home" in eid.lower():
+            _consider(CONF_WEATHER_ENTITY, 6, eid)
+
     return {field: pair[1] for field, pair in best.items()}
 
 
@@ -194,9 +251,69 @@ def _build_schema(
         (CONF_SILENT_MODE_ENTITY, ["sensor", "binary_sensor"]),
         (CONF_OUTSIDE_TEMP_ENTITY, "sensor"),
         (CONF_PRICE_ENTITY, "sensor"),
+        (CONF_DAIKIN_OFFSET_ENTITY, "number"),
+        (CONF_SOLAR_RADIATION_ENTITY, "sensor"),
+        (CONF_GRID_POWER_ENTITY, "sensor"),
+        (CONF_GRID_EXPORT_ENTITY, "sensor"),
+        (CONF_PV_POWER_ENTITY, "sensor"),
+        (CONF_EV_POWER_ENTITY, "sensor"),
+        (CONF_EV_STATUS_ENTITY, "sensor"),
+        (CONF_WEATHER_ENTITY, "weather"),
+        (CONF_HOLIDAY_ENTITY, ["binary_sensor", "input_boolean"]),
     ):
         k, sel = _opt_entity(opt_key, dom)
         fields[k] = sel
+
+    fields[
+        vol.Optional(CONF_CONTROL_MODE, default=d.get(CONF_CONTROL_MODE, DEFAULT_CONTROL_MODE))
+    ] = selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[
+                selector.SelectOptionDict(value="shadow", label="Shadow Mode (log & preview only)"),
+                selector.SelectOptionDict(value="active", label="Active Control (writes to Daikin)"),
+            ],
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+    fields[
+        vol.Optional(CONF_EV_PHASE_MODE, default=d.get(CONF_EV_PHASE_MODE, DEFAULT_EV_PHASE_MODE))
+    ] = selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[
+                selector.SelectOptionDict(value="auto_1_3", label="Auto 1/3-phase switching"),
+                selector.SelectOptionDict(value="1_phase", label="1-phase"),
+                selector.SelectOptionDict(value="3_phase", label="3-phase"),
+            ],
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+    fields[
+        vol.Optional(CONF_EV_MIN_SURPLUS_W, default=d.get(CONF_EV_MIN_SURPLUS_W, DEFAULT_EV_MIN_SURPLUS_W))
+    ] = selector.NumberSelector(
+        selector.NumberSelectorConfig(min=1000, max=11000, step=100, unit_of_measurement="W", mode=selector.NumberSelectorMode.BOX)
+    )
+    fields[
+        vol.Optional(CONF_PV_PRIORITY, default=d.get(CONF_PV_PRIORITY, DEFAULT_PV_PRIORITY))
+    ] = selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[
+                selector.SelectOptionDict(value="dhw_first", label="DHW tank first"),
+                selector.SelectOptionDict(value="ev_first", label="EV charger first"),
+            ],
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+    for curve_key, curve_def, min_v, max_v in (
+        (CONF_CURVE_T1_OUT, DEFAULT_CURVE_T1_OUT, -20.0, 10.0),
+        (CONF_CURVE_T1_SUP, DEFAULT_CURVE_T1_SUP, 20.0, 60.0),
+        (CONF_CURVE_T2_OUT, DEFAULT_CURVE_T2_OUT, 5.0, 30.0),
+        (CONF_CURVE_T2_SUP, DEFAULT_CURVE_T2_SUP, 18.0, 45.0),
+    ):
+        fields[
+            vol.Optional(curve_key, default=d.get(curve_key, curve_def))
+        ] = selector.NumberSelector(
+            selector.NumberSelectorConfig(min=min_v, max=max_v, step=0.5, unit_of_measurement="°C", mode=selector.NumberSelectorMode.BOX)
+        )
 
     spec_options = [
         selector.SelectOptionDict(value=k, label=v["label"])

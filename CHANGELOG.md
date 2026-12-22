@@ -4,6 +4,18 @@ All notable changes, new features, and bug fixes for **COP Monitor for Home Assi
 
 ---
 
+## [Unreleased] — Phase 0/1 Smart Control & Shadow Mode ([#18](https://github.com/EvertJob/ha-cop-monitor/issues/18), [#19](https://github.com/EvertJob/ha-cop-monitor/issues/19))
+
+### Added
+- **Central Write Layer & Shadow Mode (`controller.py`):**
+  - Implemented `SmartControlController` with `clamp(base_autotuner_offset + price_optimizer_offset, -3.5, +3.5)` and `shadow` mode default (logs & previews without writing to the heat pump).
+  - Added hardware safety precedence (defrost & holiday mode override), clean-hour filter (`solar < 100 W/m²`, `dT_out < 2 °C`), daily autotuner stepping (`±0.5 °C`, clamp `±3.0 °C`), and modular PV surplus handling (`0 W` when no PV sensors are configured).
+- **Dynamic Config/Options Flow & New Sensors:**
+  - Added optional entity selectors with auto-suggestions for Daikin offset (`number.*`), solar irradiance (`W/m²`), P1/Equalizer grid import & export, PV generation, Easee EV power/status, weather, and holiday mode, plus configurable `control_mode`, `ev_phase_mode`, `ev_min_surplus_w`, `pv_priority`, and Daikin 2-point heating curve (`[1-00]..[1-03]`) in all 6 languages.
+  - Added `Shadow Effectieve Offset`, `Stooklijn Doeltemperatuur`, and `Autotuner Schone Meeturen` sensors plus unit tests in `tests/test_controller.py`.
+
+---
+
 ## [v3.3.0] — 2026-12-22
 
 ### Added

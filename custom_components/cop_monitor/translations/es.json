@@ -27,7 +27,24 @@
           "water_temp_compensation": "Compensación automática de temperatura del agua (ρ·cp)",
           "fluid_heat_capacity": "Factor calorífico manual (ej. glicol) Wh/(L·K)",
           "max_dt_seconds": "Intervalo máximo de integración (segundos)",
-          "gas_price_per_m3": "Precio del gas de referencia para ahorro (€/m³)"
+          "gas_price_per_m3": "Precio del gas de referencia para ahorro (€/m³)",
+          "daikin_offset_entity": "Entidad de compensación de impulsión Daikin (opcional, number)",
+          "solar_radiation_entity": "Sensor de irradiancia solar (opcional, W/m²)",
+          "grid_power_entity": "Sensor de potencia importada P1 (opcional)",
+          "grid_export_entity": "Sensor de potencia exportada P1 (opcional, 0 W sin FV)",
+          "pv_power_entity": "Sensor de generación solar FV (opcional, 0 W sin FV)",
+          "ev_power_entity": "Sensor de potencia cargador VE (opcional, Easee)",
+          "ev_status_entity": "Sensor de estado cargador VE (opcional, Easee)",
+          "weather_entity": "Entidad meteorológica (opcional)",
+          "holiday_entity": "Entidad de modo vacaciones (opcional)",
+          "control_mode": "Modo de control inteligente (Shadow Mode 14 días recomendado)",
+          "ev_phase_mode": "Modo de fase cargador VE (1 fase / 3 fases / auto)",
+          "ev_min_surplus_w": "Umbral mínimo de excedente VE (W)",
+          "pv_priority": "Prioridad de excedente FV (ACS primero vs. VE primero)",
+          "curve_t1_out": "Curva Punto 1: Temp. exterior baja (°C, [1-00])",
+          "curve_t1_sup": "Curva Punto 1: Temp. impulsión baja (°C, [1-02])",
+          "curve_t2_out": "Curva Punto 2: Temp. exterior alta (°C, [1-01])",
+          "curve_t2_sup": "Curva Punto 2: Temp. impulsión alta (°C, [1-03])"
         }
       }
     },
@@ -66,7 +83,24 @@
           "water_temp_compensation": "Compensación automática de temperatura del agua (ρ·cp)",
           "fluid_heat_capacity": "Factor calorífico manual (ej. glicol) Wh/(L·K)",
           "max_dt_seconds": "Intervalo máximo de integración (segundos)",
-          "gas_price_per_m3": "Precio del gas de referencia para ahorro (€/m³)"
+          "gas_price_per_m3": "Precio del gas de referencia para ahorro (€/m³)",
+          "daikin_offset_entity": "Entidad de compensación de impulsión Daikin (opcional, number)",
+          "solar_radiation_entity": "Sensor de irradiancia solar (opcional, W/m²)",
+          "grid_power_entity": "Sensor de potencia importada P1 (opcional)",
+          "grid_export_entity": "Sensor de potencia exportada P1 (opcional, 0 W sin FV)",
+          "pv_power_entity": "Sensor de generación solar FV (opcional, 0 W sin FV)",
+          "ev_power_entity": "Sensor de potencia cargador VE (opcional, Easee)",
+          "ev_status_entity": "Sensor de estado cargador VE (opcional, Easee)",
+          "weather_entity": "Entidad meteorológica (opcional)",
+          "holiday_entity": "Entidad de modo vacaciones (opcional)",
+          "control_mode": "Modo de control inteligente (Shadow Mode 14 días recomendado)",
+          "ev_phase_mode": "Modo de fase cargador VE (1 fase / 3 fases / auto)",
+          "ev_min_surplus_w": "Umbral mínimo de excedente VE (W)",
+          "pv_priority": "Prioridad de excedente FV (ACS primero vs. VE primero)",
+          "curve_t1_out": "Curva Punto 1: Temp. exterior baja (°C, [1-00])",
+          "curve_t1_sup": "Curva Punto 1: Temp. impulsión baja (°C, [1-02])",
+          "curve_t2_out": "Curva Punto 2: Temp. exterior alta (°C, [1-01])",
+          "curve_t2_sup": "Curva Punto 2: Temp. impulsión alta (°C, [1-03])"
         }
       }
     },

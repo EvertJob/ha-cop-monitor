@@ -27,7 +27,24 @@
           "water_temp_compensation": "Automatic water temperature compensation (ρ·cp)",
           "fluid_heat_capacity": "Manual specific heat factor (e.g. glycol) Wh/(L·K)",
           "max_dt_seconds": "Maximum integration step (seconds)",
-          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)"
+          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)",
+          "daikin_offset_entity": "Daikin leaving water offset entity (optional, number)",
+          "solar_radiation_entity": "Solar irradiance sensor for clean-hour filter (optional, W/m²)",
+          "grid_power_entity": "P1 / Grid import power sensor (optional)",
+          "grid_export_entity": "P1 / Grid export power sensor (optional, 0 W if no PV)",
+          "pv_power_entity": "PV solar generation sensor (optional, 0 W if no PV)",
+          "ev_power_entity": "EV charger power sensor (optional, Easee)",
+          "ev_status_entity": "EV charger status sensor (optional, Easee)",
+          "weather_entity": "Weather forecast entity (optional)",
+          "holiday_entity": "Holiday mode entity (optional)",
+          "control_mode": "Smart control mode (Shadow Mode recommended first 14 days)",
+          "ev_phase_mode": "EV charger phase mode (1-phase / 3-phase / auto)",
+          "ev_min_surplus_w": "EV minimum surplus threshold (W)",
+          "pv_priority": "PV / surplus priority (DHW first vs. EV first)",
+          "curve_t1_out": "Heating curve Point 1: Low outside temp (°C, [1-00])",
+          "curve_t1_sup": "Heating curve Point 1: Supply temp at low outside (°C, [1-02])",
+          "curve_t2_out": "Heating curve Point 2: High outside temp (°C, [1-01])",
+          "curve_t2_sup": "Heating curve Point 2: Supply temp at high outside (°C, [1-03])"
         }
       }
     },
@@ -66,7 +83,24 @@
           "water_temp_compensation": "Automatic water temperature compensation (ρ·cp)",
           "fluid_heat_capacity": "Manual specific heat factor (e.g. glycol) Wh/(L·K)",
           "max_dt_seconds": "Maximum integration step (seconds)",
-          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)"
+          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)",
+          "daikin_offset_entity": "Daikin leaving water offset entity (optional, number)",
+          "solar_radiation_entity": "Solar irradiance sensor for clean-hour filter (optional, W/m²)",
+          "grid_power_entity": "P1 / Grid import power sensor (optional)",
+          "grid_export_entity": "P1 / Grid export power sensor (optional, 0 W if no PV)",
+          "pv_power_entity": "PV solar generation sensor (optional, 0 W if no PV)",
+          "ev_power_entity": "EV charger power sensor (optional, Easee)",
+          "ev_status_entity": "EV charger status sensor (optional, Easee)",
+          "weather_entity": "Weather forecast entity (optional)",
+          "holiday_entity": "Holiday mode entity (optional)",
+          "control_mode": "Smart control mode (Shadow Mode recommended first 14 days)",
+          "ev_phase_mode": "EV charger phase mode (1-phase / 3-phase / auto)",
+          "ev_min_surplus_w": "EV minimum surplus threshold (W)",
+          "pv_priority": "PV / surplus priority (DHW first vs. EV first)",
+          "curve_t1_out": "Heating curve Point 1: Low outside temp (°C, [1-00])",
+          "curve_t1_sup": "Heating curve Point 1: Supply temp at low outside (°C, [1-02])",
+          "curve_t2_out": "Heating curve Point 2: High outside temp (°C, [1-01])",
+          "curve_t2_sup": "Heating curve Point 2: Supply temp at high outside (°C, [1-03])"
         }
       }
     },

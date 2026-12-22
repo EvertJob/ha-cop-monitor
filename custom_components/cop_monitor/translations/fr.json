@@ -27,7 +27,24 @@
           "water_temp_compensation": "Compensation automatique de température d'eau (ρ·cp)",
           "fluid_heat_capacity": "Facteur thermique manuel (ex. glycol) Wh/(L·K)",
           "max_dt_seconds": "Intervalle maximal d'intégration (secondes)",
-          "gas_price_per_m3": "Prix du gaz de référence pour les économies (€/m³)"
+          "gas_price_per_m3": "Prix du gaz de référence pour les économies (€/m³)",
+          "daikin_offset_entity": "Entité de décalage eau départ Daikin (optionnel, number)",
+          "solar_radiation_entity": "Capteur d'irradiance solaire (optionnel, W/m²)",
+          "grid_power_entity": "Capteur puissance réseau importée P1 (optionnel)",
+          "grid_export_entity": "Capteur puissance injectée P1 (optionnel, 0 W sans PV)",
+          "pv_power_entity": "Capteur production solaire PV (optionnel, 0 W sans PV)",
+          "ev_power_entity": "Capteur puissance borne VE (optionnel, Easee)",
+          "ev_status_entity": "Capteur état borne VE (optionnel, Easee)",
+          "weather_entity": "Entité météo (optionnel)",
+          "holiday_entity": "Entité mode vacances (optionnel)",
+          "control_mode": "Mode de contrôle (Shadow Mode recommandé 14 jours)",
+          "ev_phase_mode": "Mode de phase borne VE (1 phase / 3 phases / auto)",
+          "ev_min_surplus_w": "Seuil de surplus minimum VE (W)",
+          "pv_priority": "Priorité surplus PV (ECS d'abord vs. VE d'abord)",
+          "curve_t1_out": "Loi d'eau Point 1 : Temp. ext. basse (°C, [1-00])",
+          "curve_t1_sup": "Loi d'eau Point 1 : Temp. départ basse (°C, [1-02])",
+          "curve_t2_out": "Loi d'eau Point 2 : Temp. ext. haute (°C, [1-01])",
+          "curve_t2_sup": "Loi d'eau Point 2 : Temp. départ haute (°C, [1-03])"
         }
       }
     },
@@ -66,7 +83,24 @@
           "water_temp_compensation": "Compensation automatique de température d'eau (ρ·cp)",
           "fluid_heat_capacity": "Facteur thermique manuel (ex. glycol) Wh/(L·K)",
           "max_dt_seconds": "Intervalle maximal d'intégration (secondes)",
-          "gas_price_per_m3": "Prix du gaz de référence pour les économies (€/m³)"
+          "gas_price_per_m3": "Prix du gaz de référence pour les économies (€/m³)",
+          "daikin_offset_entity": "Entité de décalage eau départ Daikin (optionnel, number)",
+          "solar_radiation_entity": "Capteur d'irradiance solaire (optionnel, W/m²)",
+          "grid_power_entity": "Capteur puissance réseau importée P1 (optionnel)",
+          "grid_export_entity": "Capteur puissance injectée P1 (optionnel, 0 W sans PV)",
+          "pv_power_entity": "Capteur production solaire PV (optionnel, 0 W sans PV)",
+          "ev_power_entity": "Capteur puissance borne VE (optionnel, Easee)",
+          "ev_status_entity": "Capteur état borne VE (optionnel, Easee)",
+          "weather_entity": "Entité météo (optionnel)",
+          "holiday_entity": "Entité mode vacances (optionnel)",
+          "control_mode": "Mode de contrôle (Shadow Mode recommandé 14 jours)",
+          "ev_phase_mode": "Mode de phase borne VE (1 phase / 3 phases / auto)",
+          "ev_min_surplus_w": "Seuil de surplus minimum VE (W)",
+          "pv_priority": "Priorité surplus PV (ECS d'abord vs. VE d'abord)",
+          "curve_t1_out": "Loi d'eau Point 1 : Temp. ext. basse (°C, [1-00])",
+          "curve_t1_sup": "Loi d'eau Point 1 : Temp. départ basse (°C, [1-02])",
+          "curve_t2_out": "Loi d'eau Point 2 : Temp. ext. haute (°C, [1-01])",
+          "curve_t2_sup": "Loi d'eau Point 2 : Temp. départ haute (°C, [1-03])"
         }
       }
     },
