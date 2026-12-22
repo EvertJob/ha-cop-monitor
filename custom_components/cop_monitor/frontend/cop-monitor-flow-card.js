@@ -58,8 +58,270 @@ class CopMonitorFlowCard extends HTMLElement {
     return ["on", "true", "1", "aan"].includes(String(st.state).trim().toLowerCase());
   }
 
+  _setClass(el, cls) {
+    if (el && el.getAttribute("class") !== cls) {
+      el.setAttribute("class", cls);
+    }
+  }
+
+  _setAttr(el, attr, val) {
+    if (el && el.getAttribute(attr) !== val) {
+      el.setAttribute(attr, val);
+    }
+  }
+
+  _setText(el, txt) {
+    if (el && el.textContent !== txt) {
+      el.textContent = txt;
+    }
+  }
+
+  _mount() {
+    if (this._mounted || !this.shadowRoot) return;
+    this._mounted = true;
+    this.shadowRoot.innerHTML = `
+      <style>
+        ha-card {
+          padding: 14px 16px;
+          font-family: var(--paper-font-body1_-_font-family, sans-serif);
+          overflow: hidden;
+        }
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        }
+        .title {
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--primary-text-color);
+        }
+        .pills {
+          display: flex;
+          gap: 6px;
+          align-items: center;
+        }
+        .pill {
+          font-size: 11px;
+          font-weight: 600;
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: rgba(127, 127, 127, 0.14);
+          color: var(--primary-text-color);
+        }
+        .pill.cop {
+          background: rgba(46, 204, 113, 0.18);
+          color: #2ecc71;
+        }
+        .pill.defrost {
+          background: rgba(56, 189, 248, 0.2);
+          color: #38bdf8;
+        }
+        svg {
+          width: 100%;
+          height: auto;
+          display: block;
+        }
+        .lbl {
+          fill: var(--secondary-text-color);
+          font-size: 10.5px;
+          font-weight: 500;
+        }
+        .val {
+          fill: var(--primary-text-color);
+          font-size: 13px;
+          font-weight: 700;
+        }
+        .val-sm {
+          fill: var(--primary-text-color);
+          font-size: 11.5px;
+          font-weight: 600;
+        }
+        .box {
+          fill: rgba(127, 127, 127, 0.08);
+          stroke: rgba(127, 127, 127, 0.28);
+          stroke-width: 1.2;
+          rx: 10;
+        }
+        .pipe-bg {
+          fill: none;
+          stroke: rgba(127, 127, 127, 0.22);
+          stroke-width: 5;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+        .pipe-flow {
+          fill: none;
+          stroke-width: 4;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          stroke-dasharray: 8 8;
+          animation: flowAnim 1.1s linear infinite;
+          will-change: stroke-dashoffset;
+        }
+        .pipe-static {
+          fill: none;
+          stroke-width: 4;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          opacity: 0.35;
+        }
+        @keyframes flowAnim {
+          from { stroke-dashoffset: 32; }
+          to { stroke-dashoffset: 0; }
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .fan-spin {
+          transform-origin: 73px 138px;
+          animation: spin 2.2s linear infinite;
+          will-change: transform;
+        }
+        .chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 10px;
+          padding-top: 8px;
+          border-top: 1px solid rgba(127, 127, 127, 0.16);
+        }
+        .chip {
+          font-size: 11px;
+          padding: 3px 8px;
+          border-radius: 8px;
+          background: rgba(127, 127, 127, 0.1);
+          color: var(--secondary-text-color);
+        }
+        .chip.on {
+          background: rgba(46, 204, 113, 0.18);
+          color: #2ecc71;
+          font-weight: 600;
+        }
+      </style>
+      <ha-card>
+        <div class="header">
+          <div class="title" data-ref="title"></div>
+          <div class="pills">
+            <span class="pill defrost" data-ref="defrostPill" style="display:none">DEFROST</span>
+            <span class="pill" data-ref="modePill"></span>
+            <span class="pill cop" data-ref="copPill"></span>
+          </div>
+        </div>
+
+        <svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="tankGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.55"/>
+            </linearGradient>
+          </defs>
+
+          <!-- PIPES: Outdoor <-> Hydrobox -->
+          <path d="M 134 140 L 222 140" class="pipe-bg"/>
+          <path d="M 134 140 L 222 140" data-ref="pipeOutSup" class="pipe-static" stroke="#ef4444"/>
+          <path d="M 222 190 L 134 190" class="pipe-bg"/>
+          <path d="M 222 190 L 134 190" data-ref="pipeOutRet" class="pipe-static" stroke="#38bdf8"/>
+
+          <!-- PIPES: Hydrobox -> 3-way valve -> House -->
+          <path d="M 358 135 L 405 135 L 405 88 L 455 88" class="pipe-bg"/>
+          <path d="M 358 135 L 405 135 L 405 88 L 455 88" data-ref="pipeHouseSup" class="pipe-static" stroke="#ef4444"/>
+
+          <!-- PIPES: House Return -> Hydrobox -->
+          <path d="M 455 122 L 422 122 L 422 195 L 358 195" class="pipe-bg"/>
+          <path d="M 455 122 L 422 122 L 422 195 L 358 195" data-ref="pipeHouseRet" class="pipe-static" stroke="#38bdf8"/>
+
+          <!-- PIPES: 3-way valve -> DHW Tank -->
+          <path d="M 405 135 L 405 225 L 465 225" class="pipe-bg"/>
+          <path d="M 405 135 L 405 225 L 465 225" data-ref="pipeDhwSup" class="pipe-static" stroke="#ef4444"/>
+
+          <!-- PIPES: DHW Return -> Hydrobox -->
+          <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="pipe-bg"/>
+          <path d="M 465 258 L 385 258 L 385 195 L 358 195" data-ref="pipeDhwRet" class="pipe-static" stroke="#38bdf8"/>
+
+          <!-- 3-WAY VALVE -->
+          <circle cx="405" cy="135" r="10" fill="var(--card-background-color, #1c1c1e)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
+          <text x="405" y="138.5" text-anchor="middle" class="val-sm" style="font-size:9px">3W</text>
+
+          <!-- OUTDOOR UNIT -->
+          <rect x="12" y="55" width="122" height="218" class="box"/>
+          <text x="73" y="75" text-anchor="middle" class="lbl">BUITENUNIT</text>
+          <text x="73" y="94" text-anchor="middle" class="val" data-ref="outsideVal"></text>
+          <circle cx="73" cy="138" r="24" fill="none" stroke="rgba(127,127,127,0.4)" stroke-width="1.5"/>
+          <g data-ref="fanGroup">
+            <path d="M73 118 C80 125, 80 133, 73 138 C66 133, 66 125, 73 118 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M93 138 C86 145, 78 145, 73 138 C78 131, 86 131, 93 138 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M73 158 C66 151, 66 143, 73 138 C80 143, 80 151, 73 158 Z" fill="rgba(56,189,248,0.65)"/>
+            <path d="M53 138 C60 131, 68 131, 73 138 C68 145, 60 145, 53 138 Z" fill="rgba(56,189,248,0.65)"/>
+          </g>
+          <circle cx="73" cy="138" r="4" fill="var(--primary-text-color)"/>
+          <text x="73" y="182" text-anchor="middle" class="val-sm" data-ref="elecFreq"></text>
+          <text x="73" y="198" text-anchor="middle" class="lbl" data-ref="currVal"></text>
+          <text x="73" y="214" text-anchor="middle" class="lbl" data-ref="dischSuct"></text>
+          <text x="73" y="230" text-anchor="middle" class="lbl" data-ref="hexVal"></text>
+          <text x="73" y="246" text-anchor="middle" class="lbl" data-ref="liqVal"></text>
+
+          <!-- HYDROBOX / INDOOR UNIT -->
+          <rect x="222" y="55" width="136" height="218" class="box"/>
+          <text x="290" y="75" text-anchor="middle" class="lbl">HYDROBOX</text>
+          <text x="290" y="94" text-anchor="middle" class="val" data-ref="thermalVal"></text>
+
+          <text x="233" y="118" class="lbl">Aanvoer</text>
+          <text x="347" y="118" text-anchor="end" class="val-sm" data-ref="supplyVal"></text>
+          <text x="233" y="134" class="lbl">Setpoint</text>
+          <text x="347" y="134" text-anchor="end" class="lbl" data-ref="supplySetVal"></text>
+
+          <text x="233" y="156" class="lbl">Retour</text>
+          <text x="347" y="156" text-anchor="end" class="val-sm" data-ref="returnVal"></text>
+
+          <text x="233" y="176" class="lbl" data-ref="targetDtLbl"></text>
+          <text x="347" y="176" text-anchor="end" class="val-sm" data-ref="deltaTVal"></text>
+
+          <line x1="233" y1="188" x2="347" y2="188" stroke="rgba(127,127,127,0.22)"/>
+
+          <text x="233" y="206" class="lbl">Flow</text>
+          <text x="347" y="206" text-anchor="end" class="val-sm" data-ref="flowVal"></text>
+
+          <text x="233" y="224" class="lbl">Pomp</text>
+          <text x="347" y="224" text-anchor="end" class="val-sm" data-ref="pumpVal"></text>
+
+          <text x="233" y="242" class="lbl">Waterdruk</text>
+          <text x="347" y="242" text-anchor="end" class="val-sm" data-ref="pressureVal"></text>
+
+          <text x="233" y="260" class="lbl">BUH</text>
+          <text x="347" y="260" text-anchor="end" class="val-sm" data-ref="buhVal"></text>
+
+          <!-- HOUSE / FLOOR HEATING -->
+          <path d="M 455 58 L 540 16 L 625 58" fill="none" stroke="rgba(127,127,127,0.45)" stroke-width="2" stroke-linecap="round"/>
+          <rect x="455" y="58" width="170" height="96" class="box"/>
+          <text x="540" y="76" text-anchor="middle" class="lbl">WONING / VLOERVERW.</text>
+          <text x="540" y="96" text-anchor="middle" class="val" data-ref="roomVal"></text>
+          <text x="540" y="112" text-anchor="middle" class="lbl" data-ref="roomSetVal"></text>
+          <path d="M 476 126 H 604 V 135 H 484 V 143 H 598" data-ref="floorLoop" fill="none" stroke="rgba(127,127,127,0.35)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- DHW TANK -->
+          <rect x="465" y="176" width="150" height="118" rx="22" fill="url(#tankGrad)" stroke="rgba(127,127,127,0.38)" stroke-width="1.4"/>
+          <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9">TAPWATER (DHW)</text>
+          <text x="540" y="226" text-anchor="middle" class="val" style="fill:#fff; font-size:18px" data-ref="tankVal"></text>
+          <text x="540" y="246" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="tankSetVal"></text>
+          <text x="540" y="272" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85" data-ref="dhwStatus"></text>
+        </svg>
+
+        <div class="chips" data-ref="chips" style="display:none"></div>
+      </ha-card>
+    `;
+    this._els = {};
+    this.shadowRoot.querySelectorAll("[data-ref]").forEach((node) => {
+      this._els[node.dataset.ref] = node;
+    });
+  }
+
   _render() {
     if (!this._hass || !this.shadowRoot) return;
+    this._mount();
+    const els = this._els;
     const p = this._config.prefix || "warmtepomp";
 
     const liveCopSt = this._pick("live_cop_entity", [`sensor.${p}_live_cop`, "sensor.warmtepomp_live_cop"]);
@@ -153,6 +415,56 @@ class CopMonitorFlowCard extends HTMLElement {
     const houseActive = isRunning && !isDhw;
     const dhwActive = isRunning && isDhw;
 
+    this._setText(els.title, this._config.title);
+    els.defrostPill.style.display = isDefrost ? "" : "none";
+    this._setText(els.modePill, String(mode));
+    this._setText(els.copPill, `COP ${liveCop}`);
+
+    this._setClass(els.pipeOutSup, isRunning ? "pipe-flow" : "pipe-static");
+    this._setAttr(els.pipeOutSup, "stroke", flowColor);
+    this._setClass(els.pipeOutRet, isRunning ? "pipe-flow" : "pipe-static");
+    this._setAttr(els.pipeOutRet, "stroke", returnColor);
+
+    this._setClass(els.pipeHouseSup, houseActive ? "pipe-flow" : "pipe-static");
+    this._setAttr(els.pipeHouseSup, "stroke", flowColor);
+    this._setClass(els.pipeHouseRet, houseActive ? "pipe-flow" : "pipe-static");
+    this._setAttr(els.pipeHouseRet, "stroke", returnColor);
+
+    this._setClass(els.pipeDhwSup, dhwActive ? "pipe-flow" : "pipe-static");
+    this._setAttr(els.pipeDhwSup, "stroke", flowColor);
+    this._setClass(els.pipeDhwRet, dhwActive ? "pipe-flow" : "pipe-static");
+    this._setAttr(els.pipeDhwRet, "stroke", returnColor);
+
+    this._setClass(els.fanGroup, isRunning ? "fan-spin" : "");
+
+    this._setText(els.outsideVal, `${outsideVal} °C`);
+    this._setText(els.elecFreq, `${Math.round(elecW)} W · ${freqStr} rps`);
+    this._setText(els.currVal, `Stroom: ${currStr} A`);
+    this._setText(els.dischSuct, `Pers / Zuig: ${dischStr} / ${suctStr} °C`);
+    this._setText(els.hexVal, `Verdamper: ${hexStr} °C`);
+    this._setText(els.liqVal, `Vloeistof: ${liqStr} °C`);
+
+    this._setText(els.thermalVal, `${Math.round(thermalW)} W`);
+    this._setText(els.supplyVal, `${supplyVal} °C`);
+    if (els.supplyVal.style.fill !== flowColor) els.supplyVal.style.fill = flowColor;
+    this._setText(els.supplySetVal, `${supplySetVal} °C`);
+    this._setText(els.returnVal, `${returnVal} °C`);
+    if (els.returnVal.style.fill !== returnColor) els.returnVal.style.fill = returnColor;
+    this._setText(els.targetDtLbl, `ΔT (doel ${targetDt})`);
+    this._setText(els.deltaTVal, `${deltaT} °C`);
+    this._setText(els.flowVal, `${flowStr} l/m`);
+    this._setText(els.pumpVal, `${pumpPct}%`);
+    this._setText(els.pressureVal, `${pressureStr} bar`);
+    this._setText(els.buhVal, `${Math.round(buhW)} W`);
+
+    this._setText(els.roomVal, `${roomVal} °C`);
+    this._setText(els.roomSetVal, `Doel: ${roomSetVal} °C`);
+    this._setAttr(els.floorLoop, "stroke", houseActive ? flowColor : "rgba(127,127,127,0.35)");
+
+    this._setText(els.tankVal, `${tankVal} °C`);
+    this._setText(els.tankSetVal, `Doel: ${tankSetVal} °C`);
+    this._setText(els.dhwStatus, dhwActive ? "● Aan het opwarmen" : "Stand-by");
+
     const statusChips = [
       thermoSt ? { lbl: "Thermostaat", on: this._isOn(thermoSt) } : null,
       flowSwSt ? { lbl: "Flowswitch", on: this._isOn(flowSwSt) } : null,
@@ -163,249 +475,14 @@ class CopMonitorFlowCard extends HTMLElement {
       silentSt ? { lbl: "Stille modus", on: this._isOn(silentSt) } : null,
     ].filter(Boolean);
 
-    this.shadowRoot.innerHTML = `
-      <style>
-        ha-card {
-          padding: 14px 16px;
-          font-family: var(--paper-font-body1_-_font-family, sans-serif);
-          overflow: hidden;
-        }
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 10px;
-        }
-        .title {
-          font-size: 16px;
-          font-weight: 600;
-          color: var(--primary-text-color);
-        }
-        .pills {
-          display: flex;
-          gap: 6px;
-          align-items: center;
-        }
-        .pill {
-          font-size: 11px;
-          font-weight: 600;
-          padding: 3px 9px;
-          border-radius: 999px;
-          background: rgba(127, 127, 127, 0.14);
-          color: var(--primary-text-color);
-        }
-        .pill.cop {
-          background: rgba(46, 204, 113, 0.18);
-          color: #2ecc71;
-        }
-        .pill.defrost {
-          background: rgba(56, 189, 248, 0.2);
-          color: #38bdf8;
-        }
-        svg {
-          width: 100%;
-          height: auto;
-          display: block;
-        }
-        .lbl {
-          fill: var(--secondary-text-color);
-          font-size: 10.5px;
-          font-weight: 500;
-        }
-        .val {
-          fill: var(--primary-text-color);
-          font-size: 13px;
-          font-weight: 700;
-        }
-        .val-sm {
-          fill: var(--primary-text-color);
-          font-size: 11.5px;
-          font-weight: 600;
-        }
-        .box {
-          fill: rgba(127, 127, 127, 0.08);
-          stroke: rgba(127, 127, 127, 0.28);
-          stroke-width: 1.2;
-          rx: 10;
-        }
-        .pipe-bg {
-          fill: none;
-          stroke: rgba(127, 127, 127, 0.22);
-          stroke-width: 5;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-        }
-        .pipe-flow {
-          fill: none;
-          stroke-width: 4;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-          stroke-dasharray: 8 8;
-          animation: flowAnim 1.1s linear infinite;
-        }
-        .pipe-static {
-          fill: none;
-          stroke-width: 4;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-          opacity: 0.35;
-        }
-        @keyframes flowAnim {
-          from { stroke-dashoffset: 32; }
-          to { stroke-dashoffset: 0; }
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .fan-spin {
-          transform-origin: 73px 138px;
-          animation: spin 2.2s linear infinite;
-        }
-        .chips {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-          margin-top: 10px;
-          padding-top: 8px;
-          border-top: 1px solid rgba(127, 127, 127, 0.16);
-        }
-        .chip {
-          font-size: 11px;
-          padding: 3px 8px;
-          border-radius: 8px;
-          background: rgba(127, 127, 127, 0.1);
-          color: var(--secondary-text-color);
-        }
-        .chip.on {
-          background: rgba(46, 204, 113, 0.18);
-          color: #2ecc71;
-          font-weight: 600;
-        }
-      </style>
-      <ha-card>
-        <div class="header">
-          <div class="title">${this._config.title}</div>
-          <div class="pills">
-            ${isDefrost ? `<span class="pill defrost">DEFROST</span>` : ""}
-            <span class="pill">${mode}</span>
-            <span class="pill cop">COP ${liveCop}</span>
-          </div>
-        </div>
-
-        <svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="tankGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.75"/>
-              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.55"/>
-            </linearGradient>
-          </defs>
-
-          <!-- PIPES: Outdoor <-> Hydrobox -->
-          <path d="M 134 140 L 222 140" class="pipe-bg"/>
-          <path d="M 134 140 L 222 140" class="${isRunning ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
-          <path d="M 222 190 L 134 190" class="pipe-bg"/>
-          <path d="M 222 190 L 134 190" class="${isRunning ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
-
-          <!-- PIPES: Hydrobox -> 3-way valve -> House -->
-          <path d="M 358 135 L 405 135 L 405 88 L 455 88" class="pipe-bg"/>
-          <path d="M 358 135 L 405 135 L 405 88 L 455 88" class="${houseActive ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
-
-          <!-- PIPES: House Return -> Hydrobox -->
-          <path d="M 455 122 L 422 122 L 422 195 L 358 195" class="pipe-bg"/>
-          <path d="M 455 122 L 422 122 L 422 195 L 358 195" class="${houseActive ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
-
-          <!-- PIPES: 3-way valve -> DHW Tank -->
-          <path d="M 405 135 L 405 225 L 465 225" class="pipe-bg"/>
-          <path d="M 405 135 L 405 225 L 465 225" class="${dhwActive ? "pipe-flow" : "pipe-static"}" stroke="${flowColor}"/>
-
-          <!-- PIPES: DHW Return -> Hydrobox -->
-          <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="pipe-bg"/>
-          <path d="M 465 258 L 385 258 L 385 195 L 358 195" class="${dhwActive ? "pipe-flow" : "pipe-static"}" stroke="${returnColor}"/>
-
-          <!-- 3-WAY VALVE -->
-          <circle cx="405" cy="135" r="10" fill="var(--card-background-color, #1c1c1e)" stroke="var(--primary-text-color)" stroke-width="1.8"/>
-          <text x="405" y="138.5" text-anchor="middle" class="val-sm" style="font-size:9px">3W</text>
-
-          <!-- OUTDOOR UNIT -->
-          <rect x="12" y="55" width="122" height="218" class="box"/>
-          <text x="73" y="75" text-anchor="middle" class="lbl">BUITENUNIT</text>
-          <text x="73" y="94" text-anchor="middle" class="val">${outsideVal} °C</text>
-          <!-- Fan icon -->
-          <circle cx="73" cy="138" r="24" fill="none" stroke="rgba(127,127,127,0.4)" stroke-width="1.5"/>
-          <g class="${isRunning ? "fan-spin" : ""}">
-            <path d="M73 118 C80 125, 80 133, 73 138 C66 133, 66 125, 73 118 Z" fill="rgba(56,189,248,0.65)"/>
-            <path d="M93 138 C86 145, 78 145, 73 138 C78 131, 86 131, 93 138 Z" fill="rgba(56,189,248,0.65)"/>
-            <path d="M73 158 C66 151, 66 143, 73 138 C80 143, 80 151, 73 158 Z" fill="rgba(56,189,248,0.65)"/>
-            <path d="M53 138 C60 131, 68 131, 73 138 C68 145, 60 145, 53 138 Z" fill="rgba(56,189,248,0.65)"/>
-          </g>
-          <circle cx="73" cy="138" r="4" fill="var(--primary-text-color)"/>
-          <text x="73" y="182" text-anchor="middle" class="val-sm">${Math.round(elecW)} W · ${freqStr} rps</text>
-          <text x="73" y="198" text-anchor="middle" class="lbl">Stroom: ${currStr} A</text>
-          <text x="73" y="214" text-anchor="middle" class="lbl">Pers / Zuig: ${dischStr} / ${suctStr} °C</text>
-          <text x="73" y="230" text-anchor="middle" class="lbl">Verdamper: ${hexStr} °C</text>
-          <text x="73" y="246" text-anchor="middle" class="lbl">Vloeistof: ${liqStr} °C</text>
-
-          <!-- HYDROBOX / INDOOR UNIT -->
-          <rect x="222" y="55" width="136" height="218" class="box"/>
-          <text x="290" y="75" text-anchor="middle" class="lbl">HYDROBOX</text>
-          <text x="290" y="94" text-anchor="middle" class="val">${Math.round(thermalW)} W</text>
-
-          <text x="233" y="118" class="lbl">Aanvoer</text>
-          <text x="347" y="118" text-anchor="end" class="val-sm" style="fill:${flowColor}">${supplyVal} °C</text>
-          <text x="233" y="134" class="lbl">Setpoint</text>
-          <text x="347" y="134" text-anchor="end" class="lbl">${supplySetVal} °C</text>
-
-          <text x="233" y="156" class="lbl">Retour</text>
-          <text x="347" y="156" text-anchor="end" class="val-sm" style="fill:${returnColor}">${returnVal} °C</text>
-
-          <text x="233" y="176" class="lbl">ΔT (doel ${targetDt})</text>
-          <text x="347" y="176" text-anchor="end" class="val-sm">${deltaT} °C</text>
-
-          <line x1="233" y1="188" x2="347" y2="188" stroke="rgba(127,127,127,0.22)"/>
-
-          <text x="233" y="206" class="lbl">Flow</text>
-          <text x="347" y="206" text-anchor="end" class="val-sm">${flowStr} l/m</text>
-
-          <text x="233" y="224" class="lbl">Pomp</text>
-          <text x="347" y="224" text-anchor="end" class="val-sm">${pumpPct}%</text>
-
-          <text x="233" y="242" class="lbl">Waterdruk</text>
-          <text x="347" y="242" text-anchor="end" class="val-sm">${pressureStr} bar</text>
-
-          <text x="233" y="260" class="lbl">BUH</text>
-          <text x="347" y="260" text-anchor="end" class="val-sm">${Math.round(buhW)} W</text>
-
-          <!-- HOUSE / FLOOR HEATING -->
-          <path d="M 455 58 L 540 16 L 625 58" fill="none" stroke="rgba(127,127,127,0.45)" stroke-width="2" stroke-linecap="round"/>
-          <rect x="455" y="58" width="170" height="96" class="box"/>
-          <text x="540" y="76" text-anchor="middle" class="lbl">WONING / VLOERVERW.</text>
-          <text x="540" y="96" text-anchor="middle" class="val">${roomVal} °C</text>
-          <text x="540" y="112" text-anchor="middle" class="lbl">Doel: ${roomSetVal} °C</text>
-          <path d="M 476 126 H 604 V 135 H 484 V 143 H 598" fill="none" stroke="${houseActive ? flowColor : "rgba(127,127,127,0.35)"}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-          <!-- DHW TANK -->
-          <rect x="465" y="176" width="150" height="118" rx="22" fill="url(#tankGrad)" stroke="rgba(127,127,127,0.38)" stroke-width="1.4"/>
-          <text x="540" y="200" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.9">TAPWATER (DHW)</text>
-          <text x="540" y="226" text-anchor="middle" class="val" style="fill:#fff; font-size:18px">${tankVal} °C</text>
-          <text x="540" y="246" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85">Doel: ${tankSetVal} °C</text>
-          <text x="540" y="272" text-anchor="middle" class="lbl" style="fill:#fff; opacity:0.85">${dhwActive ? "● Aan het opwarmen" : "Stand-by"}</text>
-        </svg>
-
-        ${
-          statusChips.length
-            ? `<div class="chips">${statusChips
-                .map(
-                  (c) =>
-                    `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${
-                      c.on ? "AAN" : "UIT"
-                    }</span>`
-                )
-                .join("")}</div>`
-            : ""
-        }
-      </ha-card>
-    `;
+    const chipsHtml = statusChips
+      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${c.on ? "AAN" : "UIT"}</span>`)
+      .join("");
+    if (this._lastChipsHtml !== chipsHtml) {
+      this._lastChipsHtml = chipsHtml;
+      els.chips.style.display = statusChips.length ? "" : "none";
+      els.chips.innerHTML = chipsHtml;
+    }
   }
 }
 

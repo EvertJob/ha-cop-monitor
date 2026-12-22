@@ -3,7 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "cop_monitor"
-CARD_VERSION = "3.0.2"
+CARD_VERSION = "3.0.3"
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BUTTON]
 
 CONF_NAME = "name"
