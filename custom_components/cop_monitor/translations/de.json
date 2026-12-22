@@ -27,7 +27,24 @@
           "water_temp_compensation": "Automatische Wassertemperaturkompensation (ρ·cp)",
           "fluid_heat_capacity": "Manueller Wärmekapazitätsfaktor (z. B. Glykol) Wh/(L·K)",
           "max_dt_seconds": "Maximales Integrationsintervall (Sekunden)",
-          "gas_price_per_m3": "Referenz-Gaspreis für Ersparnisberechnung (€/m³)"
+          "gas_price_per_m3": "Referenz-Gaspreis für Ersparnisberechnung (€/m³)",
+          "daikin_offset_entity": "Daikin Vorlauf-Offset-Entität (optional, number)",
+          "solar_radiation_entity": "Solarstrahlungssensor für saubere Stunden (optional, W/m²)",
+          "grid_power_entity": "P1 / Netzbezug-Leistungssensor (optional)",
+          "grid_export_entity": "P1 / Netzeinspeisung-Sensor (optional, 0 W ohne PV)",
+          "pv_power_entity": "PV-Erzeugungs-Sensor (optional, 0 W ohne PV)",
+          "ev_power_entity": "Wallbox-Leistungssensor (optional, Easee)",
+          "ev_status_entity": "Wallbox-Statussensor (optional, Easee)",
+          "weather_entity": "Wettervorhersage-Entität (optional)",
+          "holiday_entity": "Urlaubsmodus-Entität (optional)",
+          "control_mode": "Steuerungsmodus (Shadow Mode erste 14 Tage empfohlen)",
+          "ev_phase_mode": "Wallbox-Phasenmodus (1-phasig / 3-phasig / Auto)",
+          "ev_min_surplus_w": "EV-Mindestüberschuss-Schwelle (W)",
+          "pv_priority": "PV- / Überschuss-Priorität (Warmwasser vs. EV zuerst)",
+          "curve_t1_out": "Heizkurve Punkt 1: Niedrige Außentemp. (°C, [1-00])",
+          "curve_t1_sup": "Heizkurve Punkt 1: Vorlauftemp. niedrig (°C, [1-02])",
+          "curve_t2_out": "Heizkurve Punkt 2: Hohe Außentemp. (°C, [1-01])",
+          "curve_t2_sup": "Heizkurve Punkt 2: Vorlauftemp. hoch (°C, [1-03])"
         }
       }
     },
@@ -66,7 +83,24 @@
           "water_temp_compensation": "Automatische Wassertemperaturkompensation (ρ·cp)",
           "fluid_heat_capacity": "Manueller Wärmekapazitätsfaktor (z. B. Glykol) Wh/(L·K)",
           "max_dt_seconds": "Maximales Integrationsintervall (Sekunden)",
-          "gas_price_per_m3": "Referenz-Gaspreis für Ersparnisberechnung (€/m³)"
+          "gas_price_per_m3": "Referenz-Gaspreis für Ersparnisberechnung (€/m³)",
+          "daikin_offset_entity": "Daikin Vorlauf-Offset-Entität (optional, number)",
+          "solar_radiation_entity": "Solarstrahlungssensor für saubere Stunden (optional, W/m²)",
+          "grid_power_entity": "P1 / Netzbezug-Leistungssensor (optional)",
+          "grid_export_entity": "P1 / Netzeinspeisung-Sensor (optional, 0 W ohne PV)",
+          "pv_power_entity": "PV-Erzeugungs-Sensor (optional, 0 W ohne PV)",
+          "ev_power_entity": "Wallbox-Leistungssensor (optional, Easee)",
+          "ev_status_entity": "Wallbox-Statussensor (optional, Easee)",
+          "weather_entity": "Wettervorhersage-Entität (optional)",
+          "holiday_entity": "Urlaubsmodus-Entität (optional)",
+          "control_mode": "Steuerungsmodus (Shadow Mode erste 14 Tage empfohlen)",
+          "ev_phase_mode": "Wallbox-Phasenmodus (1-phasig / 3-phasig / Auto)",
+          "ev_min_surplus_w": "EV-Mindestüberschuss-Schwelle (W)",
+          "pv_priority": "PV- / Überschuss-Priorität (Warmwasser vs. EV zuerst)",
+          "curve_t1_out": "Heizkurve Punkt 1: Niedrige Außentemp. (°C, [1-00])",
+          "curve_t1_sup": "Heizkurve Punkt 1: Vorlauftemp. niedrig (°C, [1-02])",
+          "curve_t2_out": "Heizkurve Punkt 2: Hohe Außentemp. (°C, [1-01])",
+          "curve_t2_sup": "Heizkurve Punkt 2: Vorlauftemp. hoch (°C, [1-03])"
         }
       }
     },

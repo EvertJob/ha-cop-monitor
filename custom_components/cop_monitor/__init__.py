@@ -40,6 +40,7 @@ from .calculator import (
     normalize_power_w,
     safe_float,
 )
+from .controller import SmartControlController
 from .const import (
     ATTR_BUH_POWER_W,
     ATTR_DAYS,
@@ -56,10 +57,23 @@ from .const import (
     CARD_VERSION,
     CONF_AUX_PUMP_POWER_ENTITY,
     CONF_BUH_POWER_ENTITY,
+    CONF_CONTROL_MODE,
+    CONF_CURVE_T1_OUT,
+    CONF_CURVE_T1_SUP,
+    CONF_CURVE_T2_OUT,
+    CONF_CURVE_T2_SUP,
+    CONF_DAIKIN_OFFSET_ENTITY,
     CONF_DEFROST_ENTITY,
+    CONF_EV_MIN_SURPLUS_W,
+    CONF_EV_PHASE_MODE,
+    CONF_EV_POWER_ENTITY,
+    CONF_EV_STATUS_ENTITY,
     CONF_FLOW_ENTITY,
     CONF_FLUID_HEAT_CAPACITY,
     CONF_GAS_PRICE_PER_M3,
+    CONF_GRID_EXPORT_ENTITY,
+    CONF_GRID_POWER_ENTITY,
+    CONF_HOLIDAY_ENTITY,
     CONF_MAX_COP,
     CONF_MAX_DT_SECONDS,
     CONF_MIN_POWER_W,
@@ -68,15 +82,19 @@ from .const import (
     CONF_OUTSIDE_TEMP_ENTITY,
     CONF_POWER_ENTITY,
     CONF_PRICE_ENTITY,
+    CONF_PV_POWER_ENTITY,
+    CONF_PV_PRIORITY,
     CONF_REFERENCE_MODEL,
     CONF_RETURN_TEMP_ENTITY,
     CONF_ROOM_SETPOINT_ENTITY,
     CONF_ROOM_TEMP_ENTITY,
     CONF_SILENT_MODE_ENTITY,
+    CONF_SOLAR_RADIATION_ENTITY,
     CONF_SUPPLY_SETPOINT_ENTITY,
     CONF_SUPPLY_TEMP_ENTITY,
     CONF_THERMAL_POWER_ENTITY,
     CONF_WATER_TEMP_COMPENSATION,
+    CONF_WEATHER_ENTITY,
     DEFAULT_FLUID_HEAT_CAPACITY,
     DEFAULT_GAS_PRICE_PER_M3,
     DEFAULT_MAX_COP,
@@ -170,6 +188,19 @@ class CopMonitorCoordinator:
         self.silent_mode_entity: str | None = cfg.get(CONF_SILENT_MODE_ENTITY) or None
         self.outside_temp_entity: str | None = cfg.get(CONF_OUTSIDE_TEMP_ENTITY) or None
         self.price_entity: str | None = cfg.get(CONF_PRICE_ENTITY) or None
+        self.daikin_offset_entity: str | None = cfg.get(CONF_DAIKIN_OFFSET_ENTITY) or None
+        self.solar_radiation_entity: str | None = cfg.get(CONF_SOLAR_RADIATION_ENTITY) or None
+        self.grid_power_entity: str | None = cfg.get(CONF_GRID_POWER_ENTITY) or None
+        self.grid_export_entity: str | None = cfg.get(CONF_GRID_EXPORT_ENTITY) or None
+        self.pv_power_entity: str | None = cfg.get(CONF_PV_POWER_ENTITY) or None
+        self.ev_power_entity: str | None = cfg.get(CONF_EV_POWER_ENTITY) or None
+        self.ev_status_entity: str | None = cfg.get(CONF_EV_STATUS_ENTITY) or None
+        self.weather_entity: str | None = cfg.get(CONF_WEATHER_ENTITY) or None
+        self.holiday_entity: str | None = cfg.get(CONF_HOLIDAY_ENTITY) or None
+
+        self.controller = SmartControlController()
+        self.controller.update_config(cfg)
+        self._last_written_offset: float | None = None
 
         self.calculator = CopCalculator(
             min_power_w=float(cfg.get(CONF_MIN_POWER_W, DEFAULT_MIN_POWER_W)),
@@ -283,12 +314,43 @@ class CopMonitorCoordinator:
             self.silent_mode_entity,
             self.outside_temp_entity,
             self.price_entity,
+            self.solar_radiation_entity,
+            self.grid_power_entity,
+            self.grid_export_entity,
+            self.pv_power_entity,
+            self.ev_power_entity,
+            self.ev_status_entity,
+            self.holiday_entity,
         ]
         return [eid for eid in candidates if eid]
+
+    async def _async_write_daikin_offset(self, target_offset: float) -> None:
+        """Central Write Layer: only this coordinator writes to the Daikin offset entity."""
+        if not self.daikin_offset_entity:
+            return
+        if self._last_written_offset == target_offset:
+            return
+        self._last_written_offset = target_offset
+        try:
+            await self.hass.services.async_call(
+                "number",
+                "set_value",
+                {"entity_id": self.daikin_offset_entity, "value": target_offset},
+                blocking=False,
+            )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Failed to write Daikin offset %s: %s", target_offset, err)
 
     @callback
     def _process_current_states(self, now: datetime) -> None:
         """Read all configured entities and feed a real sample to the calculator."""
+        outside_c = self._read_float(self.outside_temp_entity)
+        room_c = self._read_float(self.room_temp_entity)
+        room_set_c = self._read_float(self.room_setpoint_entity)
+        price_val = self._read_float(self.price_entity)
+        defrost_on = self._read_bool(self.defrost_entity)
+        mode_str = self._read_str(self.mode_entity)
+
         self.calculator.process_sample(
             now=now,
             power_w=self._read_power(self.power_entity),
@@ -299,21 +361,48 @@ class CopMonitorCoordinator:
             supply_temp_c=self._read_float(self.supply_temp_entity),
             supply_setpoint_c=self._read_float(self.supply_setpoint_entity),
             return_temp_c=self._read_float(self.return_temp_entity),
-            room_temp_c=self._read_float(self.room_temp_entity),
-            room_setpoint_c=self._read_float(self.room_setpoint_entity),
-            mode=self._read_str(self.mode_entity),
-            defrost_active=self._read_bool(self.defrost_entity),
+            room_temp_c=room_c,
+            room_setpoint_c=room_set_c,
+            mode=mode_str,
+            defrost_active=defrost_on,
             silent_active=self._read_bool(self.silent_mode_entity),
-            outside_temp_c=self._read_float(self.outside_temp_entity),
-            price_eur_kwh=self._read_float(self.price_entity),
+            outside_temp_c=outside_c,
+            price_eur_kwh=price_val,
             simulated=False,
         )
+
+        is_dhw = bool(mode_str and any(k in mode_str.lower() for k in ("dhw", "water", "boiler")))
+        target_offset = self.controller.evaluate_step(
+            now=now,
+            outside_temp_c=outside_c,
+            room_temp_c=room_c,
+            room_setpoint_c=room_set_c,
+            solar_w_m2=self._read_float(self.solar_radiation_entity),
+            grid_export_w=self._read_power(self.grid_export_entity),
+            pv_power_w=self._read_power(self.pv_power_entity),
+            elec_price=price_val,
+            cop_hat=self.calculator.live_cop or self.calculator.spec_reference_cop,
+            energy_integral=self.calculator.energy_integral,
+            is_defrost=defrost_on,
+            is_dhw=is_dhw,
+            is_holiday=self._read_bool(self.holiday_entity),
+            is_short_cycling=self.calculator.is_short_cycling,
+        )
+        if target_offset is not None and self.daikin_offset_entity:
+            self.hass.async_create_task(self._async_write_daikin_offset(target_offset))
         self._notify_listeners()
+
+    def _export_store(self) -> dict[str, Any]:
+        data = self.calculator.export_store_data()
+        data["smart_controller"] = self.controller.to_dict()
+        return data
 
     async def async_start(self) -> None:
         """Load Store data, perform initial state read, and subscribe to listeners."""
         stored = await self._store.async_load()
         self.calculator.load_store_data(stored)
+        if stored and isinstance(stored, dict):
+            self.controller.load_dict(stored.get("smart_controller", {}))
 
         self._process_current_states(dt_util.now())
         tracked = self._tracked_entities()
@@ -339,11 +428,11 @@ class CopMonitorCoordinator:
         if self._unsub_save_listener is not None:
             self._unsub_save_listener()
             self._unsub_save_listener = None
-        await self._store.async_save(self.calculator.export_store_data())
+        await self._store.async_save(self._export_store())
 
     async def _async_periodic_save(self, now: datetime) -> None:
         """Periodically persist season & curve data."""
-        await self._store.async_save(self.calculator.export_store_data())
+        await self._store.async_save(self._export_store())
 
     @callback
     def _async_on_state_change(self, event: Event) -> None:

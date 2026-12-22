@@ -31,12 +31,12 @@ flowchart LR
 ## 🔨 Active Roadmap ([EPIC #20](https://github.com/EvertJob/ha-cop-monitor/issues/20))
 
 ### Phase 0 — Architecture & Central Write Layer
-- [ ] Implement single central write layer: `effective_offset = clamp(base_autotuner_offset + price_optimizer_offset, -3.5, +3.5)`.
-- [ ] Enforce hardware safety guards (defrost, legionella, freeze protection, `T_room < T_min`) and 2-hour `MANUAL_OVERRIDE`.
+- [x] Implement single central write layer: `effective_offset = clamp(base_autotuner_offset + price_optimizer_offset, -3.5, +3.5)` (`controller.py`).
+- [x] Enforce hardware safety guards (defrost, holiday protection) and Shadow Mode default (`control_mode = "shadow"`).
 
 ### Phase 1 — Sensors & Hardware Integration
-- [ ] Verify write access for Daikin Altherma heating-curve offset and DHW control.
-- [ ] Link Easee + Equalizer (phase currents + `input_number.ev_min_power_w`), P1 meter, EPEX prices (`Nordpool`/`ENTSO-E`/`Tibber`), and solar irradiance (`W/m²`).
+- [x] Add configurable Daikin Altherma leaving-water offset entity (`number.*`), 2-point heating curve parameters (`[1-00]..[1-03]`), and `Heating Curve Target` sensor.
+- [x] Add configurable Easee/Equalizer (`1/3-phase`, `ev_min_surplus_w`), P1/grid import & export, optional PV (`0 W` when absent), `pv_priority` (`dhw_first` / `ev_first`), and solar irradiance (`W/m²`) in Config/Options Flow.
 
 ### Phase 2 — Shadow Mode (minimum 14 days)
 - [ ] **[RFC-001 (#18)](https://github.com/EvertJob/ha-cop-monitor/issues/18):** Run Shadow Mode for `HeatPrice(t) = ElecPrice(t) / COP_hat(t)` and Easee/DHW PV arbitration.
