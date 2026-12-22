@@ -94,11 +94,13 @@ async def async_setup_entry(
         CopKwhPerDegreeDaySensor(coordinator, entry),
         CopDefrostLossSensor(coordinator, entry),
         CopDhwShareSensor(coordinator, entry),
+        CopSpecPerformanceSensor(coordinator, entry),
         CopSeerSensor(coordinator, entry),
     ]
 
     if coordinator.price_entity:
         entities.append(CopHeatCostSensor(coordinator, entry))
+        entities.append(CopLiveHeatCostSensor(coordinator, entry))
         entities.append(CopGasSavingSensor(coordinator, entry))
 
     async_add_entities(entities)
@@ -172,6 +174,25 @@ class CopLiveSensor(_BaseCopSensor):
             "last_run_simulated": c.last_run_simulated,
             "daily_heating_cop": c.daily_heating_cop,
             "daily_dhw_cop": c.daily_dhw_cop,
+            "entities": {
+                k: (self._entry.options.get(k) or self._entry.data.get(k))
+                for k in (
+                    "power_entity",
+                    "buh_power_entity",
+                    "thermal_power_entity",
+                    "flow_entity",
+                    "supply_temp_entity",
+                    "supply_setpoint_entity",
+                    "return_temp_entity",
+                    "room_temp_entity",
+                    "room_setpoint_entity",
+                    "outside_temp_entity",
+                    "mode_entity",
+                    "defrost_entity",
+                    "silent_mode_entity",
+                )
+                if (self._entry.options.get(k) or self._entry.data.get(k))
+            },
         }
 
 
@@ -757,4 +778,68 @@ class CopDhwShareSensor(_BaseCopSensor):
             "heating_thermal_share_pct": round(100.0 - dhw_t, 1)
             if dhw_t is not None
             else None,
+        }
+
+
+class CopSpecPerformanceSensor(_BaseCopSensor):
+    """Live COP performance relative to factory specification (%)."""
+
+    _attr_name = "Prestatiescore t.o.v. spec"
+    _attr_icon = "mdi:speedometer"
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_spec_performance_pct"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.spec_performance_pct
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        return {
+            "reference_cop": c.spec_reference_cop,
+            "reference_model": c.reference_model,
+            "outside_temp_c": c.last_outside_temp,
+        }
+
+
+class CopLiveHeatCostSensor(_BaseCopSensor):
+    """Instantaneous cost per kWh of delivered heat based on live electricity price / Live COP."""
+
+    _attr_name = "Live kosten per kWh warmte"
+    _attr_icon = "mdi:cash-fast"
+    _attr_native_unit_of_measurement = "€/kWh"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+
+    def __init__(
+        self, coordinator: CopMonitorCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_live_cost_per_kwh_heat"
+
+    @property
+    def native_value(self) -> float | None:
+        return self._coordinator.calculator.live_cost_per_kwh_heat
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self._coordinator.calculator
+        live_cost = c.live_cost_per_kwh_heat
+        gas_cost = c.gas_cost_per_kwh_heat
+        return {
+            "electric_price_eur_kwh": c.last_price_eur_kwh,
+            "gas_cost_per_kwh_heat": gas_cost,
+            "cheaper_than_gas": (
+                live_cost < gas_cost
+                if live_cost is not None and gas_cost is not None
+                else None
+            ),
         }

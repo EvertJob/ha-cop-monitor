@@ -33,9 +33,12 @@ class CopMonitorFlowCard extends HTMLElement {
     this._render();
   }
 
-  _pick(configKey, candidates) {
+  _pick(configKey, candidates, mappedKey = null, copEntities = null) {
     const explicit = this._config?.[configKey];
     if (explicit && this._hass?.states?.[explicit]) return this._hass.states[explicit];
+    if (mappedKey && copEntities?.[mappedKey] && this._hass?.states?.[copEntities[mappedKey]]) {
+      return this._hass.states[copEntities[mappedKey]];
+    }
     for (const id of candidates) {
       if (id && this._hass?.states?.[id]) return this._hass.states[id];
     }
@@ -326,36 +329,37 @@ class CopMonitorFlowCard extends HTMLElement {
 
     const liveCopSt = this._pick("live_cop_entity", [`sensor.${p}_live_cop`, "sensor.warmtepomp_live_cop"]);
     const copAttrs = liveCopSt?.attributes || {};
+    const copEnt = copAttrs.entities || {};
 
-    const powerSt = this._pick("power_entity", ["sensor.warmtepomp_power"]);
-    const buhSt = this._pick("buh_power_entity", ["sensor.kwh_meter_power_2"]);
-    const thermalSt = this._pick("thermal_power_entity", ["sensor.heat_yield"]);
+    const powerSt = this._pick("power_entity", ["sensor.warmtepomp_power"], "power_entity", copEnt);
+    const buhSt = this._pick("buh_power_entity", ["sensor.kwh_meter_power_2"], "buh_power_entity", copEnt);
+    const thermalSt = this._pick("thermal_power_entity", ["sensor.heat_yield"], "thermal_power_entity", copEnt);
     const supplySt = this._pick("supply_temp_entity", [
       "sensor.water_leaving_temperature",
       "sensor.altherma_climatecontrol_leaving_water_temperature",
-    ]);
-    const supplySetSt = this._pick("supply_setpoint_entity", ["sensor.leaving_water_setpoint"]);
-    const returnSt = this._pick("return_temp_entity", ["sensor.water_inlet_temperature"]);
+    ], "supply_temp_entity", copEnt);
+    const supplySetSt = this._pick("supply_setpoint_entity", ["sensor.leaving_water_setpoint"], "supply_setpoint_entity", copEnt);
+    const returnSt = this._pick("return_temp_entity", ["sensor.water_inlet_temperature"], "return_temp_entity", copEnt);
     const targetDtSt = this._pick("target_delta_t_entity", ["sensor.delta_t_heating"]);
-    const flowSt = this._pick("flow_entity", ["sensor.flowpump"]);
+    const flowSt = this._pick("flow_entity", ["sensor.flowpump"], "flow_entity", copEnt);
     const pumpPctSt = this._pick("pump_level_entity", ["sensor.water_pump_level"]);
     const pressureSt = this._pick("pressure_entity", ["sensor.water_pressure"]);
     const outsideSt = this._pick("outside_temp_entity", [
       "sensor.outdoor_temperature",
       "sensor.altherma_climatecontrol_outdoor_temperature",
-    ]);
+    ], "outside_temp_entity", copEnt);
     const roomSt = this._pick("room_temp_entity", [
       "sensor.altherma_climatecontrol_room_temperature",
       "sensor.roomtemperature",
-    ]);
-    const roomSetSt = this._pick("room_setpoint_entity", ["sensor.room_temperature_setpoint"]);
+    ], "room_temp_entity", copEnt);
+    const roomSetSt = this._pick("room_setpoint_entity", ["sensor.room_temperature_setpoint"], "room_setpoint_entity", copEnt);
     const tankSt = this._pick("tank_temp_entity", [
       "sensor.watertanktemperature",
       "sensor.altherma_domestichotwatertank_tank_temperature",
     ]);
     const tankSetSt = this._pick("tank_setpoint_entity", ["sensor.watertank_setpoint"]);
-    const modeSt = this._pick("mode_entity", ["sensor.i_o_mode", "sensor.operation_mode"]);
-    const defrostSt = this._pick("defrost_entity", ["sensor.defrost_operation"]);
+    const modeSt = this._pick("mode_entity", ["sensor.i_o_mode", "sensor.operation_mode"], "mode_entity", copEnt);
+    const defrostSt = this._pick("defrost_entity", ["sensor.defrost_operation"], "defrost_entity", copEnt);
     const freqSt = this._pick("compressor_freq_entity", ["sensor.inverter_frequency"]);
     const currSt = this._pick("compressor_current_entity", ["sensor.inverter_current"]);
     const dischSt = this._pick("discharge_temp_entity", ["sensor.dampleidingtemperatuur"]);
@@ -369,7 +373,7 @@ class CopMonitorFlowCard extends HTMLElement {
     const circPumpSt = this._pick("circ_pump_entity", ["sensor.circulation_pump"]);
     const reheatSt = this._pick("reheat_entity", ["sensor.reheat"]);
     const freezeSt = this._pick("freeze_entity", ["sensor.vries_beveiliging"]);
-    const silentSt = this._pick("silent_entity", ["sensor.stille_modus", "sensor.low_noise_control"]);
+    const silentSt = this._pick("silent_entity", ["sensor.stille_modus", "sensor.low_noise_control"], "silent_mode_entity", copEnt);
 
     const mode = copAttrs.mode || this._str(modeSt, "Rust");
     const modeL = String(mode).toLowerCase();

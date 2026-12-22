@@ -4,6 +4,24 @@ Alle belangrijke wijzigingen, nieuwe functies en opgeloste fouten voor **COP Mon
 
 ---
 
+## [v3.1.0] — 2026-12-22
+
+### Nieuwe functies
+- **Prestatiescore t.o.v. fabrieksspec & Pendel-/Defrost-diagnose ([#5](https://github.com/EvertJob/ha-cop-monitor/issues/5)):**
+  - Nieuwe sensor `Prestatiescore t.o.v. spec` (`%`) die de Live COP vergelijkt met de geïnterpoleerde `specs.py`-curve bij de actuele buitentemperatuur.
+  - Nieuwe `binary_sensor`-entiteiten `Pendel-detectie` (`< 18 min` gem. looptijd bij `>= 4` starts) en `Frequente defrost` (`>= 3` cycli en `>= 12%` verlies of `< 50 min` interval).
+- **Engelse vertaling & universele kaart-detectie ([#6](https://github.com/EvertJob/ha-cop-monitor/issues/6)):**
+  - `strings.json` en `translations/en.json` toegevoegd naast `translations/nl.json` voor internationale HACS-gebruikers.
+  - `Live COP` geeft geconfigureerde entiteiten mee in attribuut `entities`, waardoor `cop-monitor-flow-card.js` merkonafhankelijk werkt.
+- **Live kosten per kWh warmte ([#7](https://github.com/EvertJob/ha-cop-monitor/issues/7)):**
+  - Nieuwe sensor `Live kosten per kWh warmte` (`€/kWh` = `actuele stroomprijs / Live COP`) inclusief vergelijking met de gasprijs (`cheaper_than_gas`) voor dynamische energietarieven.
+- **Geautomatiseerde `pytest`-testsuite & GitHub Actions CI ([#8](https://github.com/EvertJob/ha-cop-monitor/issues/8)):**
+  - Unit-tests toegevoegd in `tests/test_calculator.py` + workflow `.github/workflows/tests.yml`.
+- **Seizoensrapport & CSV/Markdown-export ([#9](https://github.com/EvertJob/ha-cop-monitor/issues/9)):**
+  - Nieuwe service `cop_monitor.export_report` om het stookseizoen, `1 °C`-bins en warmteverlies als `.md` of `.csv` te exporteren (en optioneel op te slaan in `/config/www/`).
+
+---
+
 ## [v3.0.3] — 2026-12-22
 
 ### Opgeloste fouten

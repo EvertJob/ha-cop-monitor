@@ -151,3 +151,42 @@ backfill_history:
       selector:
         entity:
           domain: sensor
+
+export_report:
+  name: Seizoensrapport exporteren (CSV / Markdown)
+  description: >-
+    Exporteert de stookseizoentotalen, 1 °C-buitentemperatuurbins, lineaire regressie
+    en warmteverliescoëfficiënt als CSV of Markdown (en slaat dit optioneel op in /config/www/).
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optioneel ID van de warmtepomp-configuratie.
+      required: false
+      selector:
+        text:
+    device_id:
+      name: Warmtepomp-apparaat
+      description: Kies het COP Monitor-apparaat.
+      required: false
+      selector:
+        device:
+          integration: cop_monitor
+    format:
+      name: Exportformaat
+      description: Kies tussen markdown of csv.
+      required: false
+      default: markdown
+      selector:
+        select:
+          options:
+            - label: Markdown (.md)
+              value: markdown
+            - label: CSV (.csv)
+              value: csv
+    save_to_www:
+      name: Opslaan in /config/www/
+      description: Sla het rapport op zodat het direct via /local/... te downloaden is.
+      required: false
+      default: true
+      selector:
+        boolean:

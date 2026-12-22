@@ -825,3 +825,60 @@ class CopCalculator:
         if self.daily_thermal_kwh <= 0:
             return None
         return round((self.daily_dhw_thermal_kwh / self.daily_thermal_kwh) * 100.0, 1)
+
+    @property
+    def spec_reference_cop(self) -> float | None:
+        """Factory reference COP at the current outside temperature."""
+        if self.last_outside_temp is None:
+            return None
+        ref_cop, _ = interpolate_spec(self.reference_model, self.last_outside_temp)
+        return round(ref_cop, 2) if ref_cop is not None else None
+
+    @property
+    def spec_performance_pct(self) -> float | None:
+        """Live COP as a percentage of the factory reference COP."""
+        if self.live_cop is None:
+            return None
+        ref_cop = self.spec_reference_cop
+        if ref_cop is None or ref_cop <= 0:
+            return None
+        return round((self.live_cop / ref_cop) * 100.0, 1)
+
+    @property
+    def live_cost_per_kwh_heat(self) -> float | None:
+        """Instantaneous cost per kWh of heat (electricity_price / live_cop)."""
+        if (
+            self.last_price_eur_kwh is None
+            or self.live_cop is None
+            or self.live_cop <= 0
+        ):
+            return None
+        return round(self.last_price_eur_kwh / self.live_cop, 4)
+
+    @property
+    def gas_cost_per_kwh_heat(self) -> float | None:
+        """Reference gas boiler cost per kWh of useful heat."""
+        if self.gas_price_per_m3 <= 0:
+            return None
+        return round(self.gas_price_per_m3 / GAS_USEFUL_KWH_PER_M3, 4)
+
+    @property
+    def is_short_cycling(self) -> bool:
+        """True when compressor starts frequently with short average runtime (< 18 min)."""
+        return (
+            self.daily_compressor_starts >= 4
+            and self.avg_run_minutes is not None
+            and self.avg_run_minutes < 18.0
+        )
+
+    @property
+    def is_frequent_defrost(self) -> bool:
+        """True when defrost cycles happen frequently or take >= 12% of runtime."""
+        if self.daily_defrost_cycles < 3:
+            return False
+        if self.defrost_loss_pct >= 12.0:
+            return True
+        return (
+            self.daily_active_seconds > 0
+            and (self.daily_active_seconds / 60.0) / self.daily_defrost_cycles < 50.0
+        )

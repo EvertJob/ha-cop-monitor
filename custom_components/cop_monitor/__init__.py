@@ -89,6 +89,7 @@ from .const import (
     MIN_VALID_COP,
     PLATFORMS,
     SERVICE_BACKFILL_HISTORY,
+    SERVICE_EXPORT_REPORT,
     SERVICE_SIMULATE_SAMPLE,
 )
 
@@ -131,6 +132,15 @@ BACKFILL_HISTORY_SCHEMA = vol.Schema(
         vol.Optional(ATTR_IMPORT_STATISTICS, default=True): cv.boolean,
         vol.Optional("fallback_power_entity"): cv.entity_id,
         vol.Optional("room_temp_entity"): cv.entity_id,
+    }
+)
+
+EXPORT_REPORT_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY_ID): cv.string,
+        vol.Optional(ATTR_DEVICE_ID): cv.string,
+        vol.Optional("format", default="markdown"): vol.In(["markdown", "csv"]),
+        vol.Optional("save_to_www", default=True): cv.boolean,
     }
 )
 
@@ -1032,6 +1042,90 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             supports_response=SupportsResponse.OPTIONAL,
         )
 
+    if not hass.services.has_service(DOMAIN, SERVICE_EXPORT_REPORT):
+
+        async def _handle_export_report(call: ServiceCall) -> dict[str, Any]:
+            target = _resolve_coordinator(
+                hass,
+                call.data.get(ATTR_ENTRY_ID),
+                call.data.get(ATTR_DEVICE_ID),
+            )
+            fmt = call.data["format"]
+            save_to_www = call.data["save_to_www"]
+            payload = target.calculator.get_curve_payload()
+            season = payload["season"]
+            reg = payload["regression"]
+            bins = payload["bins"]
+            w_per_k = target.calculator.heat_loss_w_per_k
+
+            if fmt == "csv":
+                lines = [
+                    "temp_c,samples,avg_cop,thermal_kw,elec_kw,room_temp_c,silent_pct"
+                ]
+                for b in bins:
+                    lines.append(
+                        f"{b['temp']},{b['count']},{b['cop']},{b['thermal_kw']},"
+                        f"{b['total_kw']},{b['room_temp'] if b['room_temp'] is not None else ''},"
+                        f"{b['silent_pct']}"
+                    )
+                content = "\n".join(lines) + "\n"
+                ext = "csv"
+            else:
+                md = [
+                    f"# COP Monitor Seizoensrapport — {target.name}",
+                    "",
+                    f"- **Stookseizoen:** {season.get('label', '—')} ({season.get('pct_elapsed', 0)}%)",
+                    f"- **SCOP H2 (zonder BUH):** {season.get('scop_h2', '—')}",
+                    f"- **SCOP H3 (incl. BUH):** {season.get('scop_h3', '—')}",
+                    f"- **Netto warmte:** {season.get('net_heat_kwh', 0)} kWh",
+                    f"- **Stroom verwarming (H2):** {season.get('elec_kwh', 0)} kWh",
+                    f"- **Bijverwarming (BUH):** {season.get('buh_kwh', 0)} kWh",
+                    f"- **Actieve verwarmingsuren:** {season.get('active_hours', 0)} u",
+                    f"- **Warmteverliescoëfficiënt:** {w_per_k if w_per_k is not None else '—'} W/K",
+                    f"- **Warmteverlies @ -10 °C:** {reg.get('heat_loss_minus10_kw', '—')} kW",
+                    f"- **Bivalentiepunt:** {reg.get('bivalence_temp_c', '—')} °C",
+                    "",
+                    "## Buitentemperatuurbins (1 °C)",
+                    "",
+                    "| Buiten (°C) | Meetpunten | Gem. COP | Warmtevraag (kW) | Elektrisch (kW) | Binnentemp (°C) | Stille modus (%) |",
+                    "|---:|---:|---:|---:|---:|---:|---:|",
+                ]
+                for b in bins:
+                    rt = f"{b['room_temp']}" if b["room_temp"] is not None else "—"
+                    md.append(
+                        f"| {b['temp']} | {b['count']} | {b['cop']} | {b['thermal_kw']} | {b['total_kw']} | {rt} | {b['silent_pct']}% |"
+                    )
+                content = "\n".join(md) + "\n"
+                ext = "md"
+
+            result: dict[str, Any] = {
+                "format": fmt,
+                "bins_count": len(bins),
+                "report": content,
+            }
+            if save_to_www:
+                fname = f"cop_monitor_report_{target.entry.entry_id[:8]}.{ext}"
+                www_dir = Path(hass.config.path("www"))
+                out_path = www_dir / fname
+
+                def _write() -> None:
+                    www_dir.mkdir(parents=True, exist_ok=True)
+                    out_path.write_text(content, encoding="utf-8")
+
+                await hass.async_add_executor_job(_write)
+                result["file"] = str(out_path)
+                result["url"] = f"/local/{fname}"
+
+            return result
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_EXPORT_REPORT,
+            _handle_export_report,
+            schema=EXPORT_REPORT_SCHEMA,
+            supports_response=SupportsResponse.OPTIONAL,
+        )
+
     return True
 
 
@@ -1055,5 +1149,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if not remaining:
             hass.services.async_remove(DOMAIN, SERVICE_SIMULATE_SAMPLE)
             hass.services.async_remove(DOMAIN, SERVICE_BACKFILL_HISTORY)
+            hass.services.async_remove(DOMAIN, SERVICE_EXPORT_REPORT)
 
     return unload_ok

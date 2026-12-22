@@ -2,76 +2,76 @@
   "config": {
     "step": {
       "user": {
-        "title": "Warmtepomp toevoegen aan COP Monitor",
-        "description": "Koppel je warmtepomp-sensoren. Gevonden entiteiten zijn alvast voorgesteld.",
+        "title": "Add Heat Pump to COP Monitor",
+        "description": "Link your heat pump sensors. Detected entities are pre-filled automatically.",
         "data": {
-          "name": "Naam van de warmtepomp",
-          "power_entity": "Elektrisch vermogen compressor/unit (SEPEMO H2, W of kW)",
-          "buh_power_entity": "Elektrisch vermogen back-up heater / BUH (SEPEMO H3, optioneel)",
-          "aux_pump_power_entity": "Externe afgifte-/bufferpomp (SEPEMO H4, optioneel)",
-          "thermal_power_entity": "Thermisch vermogen / Heat yield (optioneel)",
-          "flow_entity": "Waterdebiet / Flow (optioneel, L/min of m³/h)",
-          "supply_temp_entity": "Aanvoertemperatuur (optioneel, °C)",
-          "supply_setpoint_entity": "Aanvoer setpoint voor Energy Integral (optioneel, °C)",
-          "return_temp_entity": "Retourtemperatuur (optioneel, °C)",
-          "room_temp_entity": "Kamertemperatuur (optioneel, °C)",
-          "room_setpoint_entity": "Kamer setpoint (optioneel, °C)",
-          "mode_entity": "Bedrijfsmodus-sensor (optioneel)",
-          "defrost_entity": "Defrost-sensor (optioneel)",
-          "silent_mode_entity": "Stille modus / fluisterstand-sensor (optioneel)",
-          "outside_temp_entity": "Buitentemperatuur (optioneel, °C)",
-          "price_entity": "Stroomprijs-sensor (optioneel, €/kWh)",
-          "reference_model": "Fabrieksreferentiecurve (EN 14511 / W35)",
-          "min_power_w": "Minimale vermogensdrempel voor actieve COP (W)",
-          "max_cop": "Maximale realistische COP-grens",
-          "water_temp_compensation": "Automatische watertemperatuur-compensatie (ρ·cp)",
-          "fluid_heat_capacity": "Handmatige soortelijke-warmtefactor (bijv. glycol) Wh/(L·K)",
-          "max_dt_seconds": "Maximale tijdstap voor kWh-integratie (seconden)",
-          "gas_price_per_m3": "Referentie-gasprijs voor besparingsberekening (€/m³)"
+          "name": "Heat pump name",
+          "power_entity": "Compressor / unit electric power (SEPEMO H2, W or kW)",
+          "buh_power_entity": "Back-up heater / BUH electric power (SEPEMO H3, optional)",
+          "aux_pump_power_entity": "External circulation / buffer pump (SEPEMO H4, optional)",
+          "thermal_power_entity": "Thermal power / Heat yield (optional)",
+          "flow_entity": "Water flow rate (optional, L/min or m³/h)",
+          "supply_temp_entity": "Leaving / supply water temperature (optional, °C)",
+          "supply_setpoint_entity": "Supply setpoint for Energy Integral (optional, °C)",
+          "return_temp_entity": "Inlet / return water temperature (optional, °C)",
+          "room_temp_entity": "Room temperature (optional, °C)",
+          "room_setpoint_entity": "Room setpoint (optional, °C)",
+          "mode_entity": "Operation mode sensor (optional)",
+          "defrost_entity": "Defrost sensor (optional)",
+          "silent_mode_entity": "Silent / low-noise mode sensor (optional)",
+          "outside_temp_entity": "Outside temperature (optional, °C)",
+          "price_entity": "Electricity price sensor (optional, €/kWh)",
+          "reference_model": "Factory reference curve (EN 14511 / W35)",
+          "min_power_w": "Minimum power threshold for active COP (W)",
+          "max_cop": "Maximum realistic COP limit",
+          "water_temp_compensation": "Automatic water temperature compensation (ρ·cp)",
+          "fluid_heat_capacity": "Manual specific heat factor (e.g. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Maximum integration step (seconds)",
+          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)"
         }
       }
     },
     "error": {
-      "missing_thermal_source": "Vul een thermisch vermogen in, óf alle drie de velden voor Flow + Aanvoer + Retour."
+      "missing_thermal_source": "Provide either a thermal power entity, or all three of Flow + Supply + Return."
     },
     "abort": {
-      "already_configured": "Deze warmtepomp is al geconfigureerd."
+      "already_configured": "This heat pump is already configured."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "COP Monitor-instellingen aanpassen",
-        "description": "Pas gekoppelde sensoren of drempelwaarden aan.",
+        "title": "Configure COP Monitor",
+        "description": "Adjust linked sensors or calculation thresholds.",
         "data": {
-          "name": "Naam van de warmtepomp",
-          "power_entity": "Elektrisch vermogen compressor/unit (SEPEMO H2, W of kW)",
-          "buh_power_entity": "Elektrisch vermogen back-up heater / BUH (SEPEMO H3, optioneel)",
-          "aux_pump_power_entity": "Externe afgifte-/bufferpomp (SEPEMO H4, optioneel)",
-          "thermal_power_entity": "Thermisch vermogen / Heat yield (optioneel)",
-          "flow_entity": "Waterdebiet / Flow (optioneel, L/min of m³/h)",
-          "supply_temp_entity": "Aanvoertemperatuur (optioneel, °C)",
-          "supply_setpoint_entity": "Aanvoer setpoint voor Energy Integral (optioneel, °C)",
-          "return_temp_entity": "Retourtemperatuur (optioneel, °C)",
-          "room_temp_entity": "Kamertemperatuur (optioneel, °C)",
-          "room_setpoint_entity": "Kamer setpoint (optioneel, °C)",
-          "mode_entity": "Bedrijfsmodus-sensor (optioneel)",
-          "defrost_entity": "Defrost-sensor (optioneel)",
-          "silent_mode_entity": "Stille modus / fluisterstand-sensor (optioneel)",
-          "outside_temp_entity": "Buitentemperatuur (optioneel, °C)",
-          "price_entity": "Stroomprijs-sensor (optioneel, €/kWh)",
-          "reference_model": "Fabrieksreferentiecurve (EN 14511 / W35)",
-          "min_power_w": "Minimale vermogensdrempel voor actieve COP (W)",
-          "max_cop": "Maximale realistische COP-grens",
-          "water_temp_compensation": "Automatische watertemperatuur-compensatie (ρ·cp)",
-          "fluid_heat_capacity": "Handmatige soortelijke-warmtefactor (bijv. glycol) Wh/(L·K)",
-          "max_dt_seconds": "Maximale tijdstap voor kWh-integratie (seconden)",
-          "gas_price_per_m3": "Referentie-gasprijs voor besparingsberekening (€/m³)"
+          "name": "Heat pump name",
+          "power_entity": "Compressor / unit electric power (SEPEMO H2, W or kW)",
+          "buh_power_entity": "Back-up heater / BUH electric power (SEPEMO H3, optional)",
+          "aux_pump_power_entity": "External circulation / buffer pump (SEPEMO H4, optional)",
+          "thermal_power_entity": "Thermal power / Heat yield (optional)",
+          "flow_entity": "Water flow rate (optional, L/min or m³/h)",
+          "supply_temp_entity": "Leaving / supply water temperature (optional, °C)",
+          "supply_setpoint_entity": "Supply setpoint for Energy Integral (optional, °C)",
+          "return_temp_entity": "Inlet / return water temperature (optional, °C)",
+          "room_temp_entity": "Room temperature (optional, °C)",
+          "room_setpoint_entity": "Room setpoint (optional, °C)",
+          "mode_entity": "Operation mode sensor (optional)",
+          "defrost_entity": "Defrost sensor (optional)",
+          "silent_mode_entity": "Silent / low-noise mode sensor (optional)",
+          "outside_temp_entity": "Outside temperature (optional, °C)",
+          "price_entity": "Electricity price sensor (optional, €/kWh)",
+          "reference_model": "Factory reference curve (EN 14511 / W35)",
+          "min_power_w": "Minimum power threshold for active COP (W)",
+          "max_cop": "Maximum realistic COP limit",
+          "water_temp_compensation": "Automatic water temperature compensation (ρ·cp)",
+          "fluid_heat_capacity": "Manual specific heat factor (e.g. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Maximum integration step (seconds)",
+          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)"
         }
       }
     },
     "error": {
-      "missing_thermal_source": "Vul een thermisch vermogen in, óf alle drie de velden voor Flow + Aanvoer + Retour."
+      "missing_thermal_source": "Provide either a thermal power entity, or all three of Flow + Supply + Return."
     }
   }
 }

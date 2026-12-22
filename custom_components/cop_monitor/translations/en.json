@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Heat Pump to COP Monitor",
+        "description": "Link your heat pump sensors. Detected entities are pre-filled automatically.",
+        "data": {
+          "name": "Heat pump name",
+          "power_entity": "Compressor / unit electric power (SEPEMO H2, W or kW)",
+          "buh_power_entity": "Back-up heater / BUH electric power (SEPEMO H3, optional)",
+          "aux_pump_power_entity": "External circulation / buffer pump (SEPEMO H4, optional)",
+          "thermal_power_entity": "Thermal power / Heat yield (optional)",
+          "flow_entity": "Water flow rate (optional, L/min or m³/h)",
+          "supply_temp_entity": "Leaving / supply water temperature (optional, °C)",
+          "supply_setpoint_entity": "Supply setpoint for Energy Integral (optional, °C)",
+          "return_temp_entity": "Inlet / return water temperature (optional, °C)",
+          "room_temp_entity": "Room temperature (optional, °C)",
+          "room_setpoint_entity": "Room setpoint (optional, °C)",
+          "mode_entity": "Operation mode sensor (optional)",
+          "defrost_entity": "Defrost sensor (optional)",
+          "silent_mode_entity": "Silent / low-noise mode sensor (optional)",
+          "outside_temp_entity": "Outside temperature (optional, °C)",
+          "price_entity": "Electricity price sensor (optional, €/kWh)",
+          "reference_model": "Factory reference curve (EN 14511 / W35)",
+          "min_power_w": "Minimum power threshold for active COP (W)",
+          "max_cop": "Maximum realistic COP limit",
+          "water_temp_compensation": "Automatic water temperature compensation (ρ·cp)",
+          "fluid_heat_capacity": "Manual specific heat factor (e.g. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Maximum integration step (seconds)",
+          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Provide either a thermal power entity, or all three of Flow + Supply + Return."
+    },
+    "abort": {
+      "already_configured": "This heat pump is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure COP Monitor",
+        "description": "Adjust linked sensors or calculation thresholds.",
+        "data": {
+          "name": "Heat pump name",
+          "power_entity": "Compressor / unit electric power (SEPEMO H2, W or kW)",
+          "buh_power_entity": "Back-up heater / BUH electric power (SEPEMO H3, optional)",
+          "aux_pump_power_entity": "External circulation / buffer pump (SEPEMO H4, optional)",
+          "thermal_power_entity": "Thermal power / Heat yield (optional)",
+          "flow_entity": "Water flow rate (optional, L/min or m³/h)",
+          "supply_temp_entity": "Leaving / supply water temperature (optional, °C)",
+          "supply_setpoint_entity": "Supply setpoint for Energy Integral (optional, °C)",
+          "return_temp_entity": "Inlet / return water temperature (optional, °C)",
+          "room_temp_entity": "Room temperature (optional, °C)",
+          "room_setpoint_entity": "Room setpoint (optional, °C)",
+          "mode_entity": "Operation mode sensor (optional)",
+          "defrost_entity": "Defrost sensor (optional)",
+          "silent_mode_entity": "Silent / low-noise mode sensor (optional)",
+          "outside_temp_entity": "Outside temperature (optional, °C)",
+          "price_entity": "Electricity price sensor (optional, €/kWh)",
+          "reference_model": "Factory reference curve (EN 14511 / W35)",
+          "min_power_w": "Minimum power threshold for active COP (W)",
+          "max_cop": "Maximum realistic COP limit",
+          "water_temp_compensation": "Automatic water temperature compensation (ρ·cp)",
+          "fluid_heat_capacity": "Manual specific heat factor (e.g. glycol) Wh/(L·K)",
+          "max_dt_seconds": "Maximum integration step (seconds)",
+          "gas_price_per_m3": "Reference gas price for savings calculation (€/m³)"
+        }
+      }
+    },
+    "error": {
+      "missing_thermal_source": "Provide either a thermal power entity, or all three of Flow + Supply + Return."
+    }
+  }
+}
