@@ -9,6 +9,21 @@ import types
 
 import pytest
 
+# Stub minimal homeassistant.const.Platform so const.py imports cleanly in CI
+if "homeassistant" not in sys.modules:
+    ha_mod = types.ModuleType("homeassistant")
+    ha_const = types.ModuleType("homeassistant.const")
+
+    class _Platform:
+        SENSOR = "sensor"
+        BINARY_SENSOR = "binary_sensor"
+        BUTTON = "button"
+
+    ha_const.Platform = _Platform
+    ha_mod.const = ha_const
+    sys.modules["homeassistant"] = ha_mod
+    sys.modules["homeassistant.const"] = ha_const
+
 # Allow importing calculator/const/specs without installing full Home Assistant
 PKG_DIR = Path(__file__).resolve().parent.parent / "custom_components" / "cop_monitor"
 if "cop_monitor" not in sys.modules:

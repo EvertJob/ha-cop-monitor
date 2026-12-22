@@ -1,7 +1,7 @@
 {
   "domain": "cop_monitor",
   "name": "COP Monitor",
-  "after_dependencies": ["frontend", "http"],
+  "after_dependencies": ["frontend", "http", "recorder"],
   "codeowners": ["@EvertJob"],
   "config_flow": true,
   "dependencies": [],

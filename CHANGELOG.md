@@ -20,6 +20,11 @@ Alle belangrijke wijzigingen, nieuwe functies en opgeloste fouten voor **COP Mon
 - **Seizoensrapport & CSV/Markdown-export ([#9](https://github.com/EvertJob/ha-cop-monitor/issues/9)):**
   - Nieuwe service `cop_monitor.export_report` om het stookseizoen, `1 °C`-bins en warmteverlies als `.md` of `.csv` te exporteren (en optioneel op te slaan in `/config/www/`).
 
+### Opgeloste fouten
+- **CI (`hassfest` & `pytest`) ([#10](https://github.com/EvertJob/ha-cop-monitor/issues/10)):**
+  - `recorder` toegevoegd aan `after_dependencies` in `manifest.json` zodat `hassfest` slaagt.
+  - Minimale `homeassistant.const.Platform`-stub toegevoegd in `tests/test_calculator.py` zodat `pytest` zonder volledige HA-installatie draait.
+
 ---
 
 ## [v3.0.3] — 2026-12-22
