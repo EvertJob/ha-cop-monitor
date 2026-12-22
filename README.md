@@ -2,9 +2,9 @@
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=EvertJob&repository=ha-cop-monitor&category=integration)
 
-Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant (`v3.0.2`), gebouwd volgens het **SEPEMO-raamwerk (H2, H3, H4)** met fabrieksspecificaties (Daikin Altherma W35 incl. `EHVX08S23EJ6V`), Energy Integral (`°min`), stookseizoen-analyse, warmteverlies (`W/K`), graaddagen (`Kd`), historische backfill, jaar-op-jaar vergelijking en **4 ingebouwde Lovelace-kaarten**.
+Event-driven **COP & SCOP Monitor** voor warmtepompen in Home Assistant (`v3.0.3`), gebouwd volgens het **SEPEMO-raamwerk (H2, H3, H4)** met fabrieksspecificaties (Daikin Altherma W35 incl. `EHVX08S23EJ6V`), Energy Integral (`°min`), stookseizoen-analyse, warmteverlies (`W/K`), graaddagen (`Kd`), historische backfill, jaar-op-jaar vergelijking en **4 ingebouwde Lovelace-kaarten**.
 
-> 📖 **[Volledige technische handleiding (alle 24 sensoren, configuratie & architectuur)](docs/HANDLEIDING.md)**
+> 📖 **[Volledige technische handleiding (alle 24 sensoren, configuratie & architectuur)](docs/HANDLEIDING.md)** · 📋 **[Changelog & opgeloste issues](CHANGELOG.md)**
 
 ![COP Monitor Dashboard Overzicht](assets/dashboard-overview.png)
 

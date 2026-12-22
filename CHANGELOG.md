@@ -1,0 +1,40 @@
+# Changelog
+
+Alle belangrijke wijzigingen, nieuwe functies en opgeloste fouten voor **COP Monitor for Home Assistant** worden hier bijgehouden, gekoppeld aan de bijbehorende GitHub Issues.
+
+---
+
+## [v3.0.3] — 2026-12-22
+
+### Opgeloste fouten
+- **Vloeiende animaties in Live Warmtepompschema ([#4](https://github.com/EvertJob/ha-cop-monitor/issues/4)):**
+  - *Oorzaak:* `set hass(hass)` bouwde bij elke statusupdate in Home Assistant de volledige `shadowRoot.innerHTML` opnieuw op, waardoor de CSS-animaties van de ventilator (`spin`) en leidingen (`flowAnim`) telkens vanaf frame 0 opnieuw startten en stotterden.
+  - *Oplossing:* De SVG en CSS worden nu nog maar éénmalig gemount (`_mount()`); updates passen alleen nog gewijzigde teksten, kleuren en klassen aan (`b0b7a72`).
+- **`manifest.json` & documentatie gelijkgetrokken naar `3.0.3`.**
+
+---
+
+## [v3.0.2] — 2026-12-21
+
+### Nieuwe functies
+- **Uitbreiding sensoren, historische backfill, Daikin `EHVX08S23EJ6V` & dynamische stooklijn ([#1](https://github.com/EvertJob/ha-cop-monitor/issues/1)):**
+  - 6 nieuwe sensoren toegevoegd: *Gemiddelde looptijd per start* (`min`), *Warmteverliescoëfficiënt* (`W/K`), *Graaddagen vandaag* (`Kd`), *Verbruik per graaddag* (`kWh/Kd`), *Defrost-verlies* (`%`) en *Tapwater-aandeel vandaag* (`%`).
+  - Service `cop_monitor.backfill_history` toegevoegd om tot 3650 dagen historische uurstatistieken uit de Recorder te reconstrueren en weg te schrijven naar Long-Term Statistics (`mean_type`).
+  - Fabrieksreferentiecurve `daikin_ehvx08s23ej6v` (*Daikin Altherma 3 R F · 8 kW · W35*) toegevoegd aan `specs.py`.
+  - `cop-monitor-curve-card.js` vernieuwd met klikbare legenda, automatisch schalende assen, zoom op actief bereik, hover-tooltip met crosshair en een periodekiezer (`Stookseizoen`, `30 dagen`, `Deze maand`, `Dit jaar`, `Aangepast`) inclusief jaar-op-jaar (YoY) vergelijking via `cop_monitor/get_period_stats` (`4354bc1`, `9de7b18`).
+- **Interactieve formule-rekenmachine op GitHub Pages (`docs/index.html`):**
+  - Losse webpagina waarop eigen meetwaarden ingevuld kunnen worden en alle rekensommen live worden doorgerekend (`cf61ce5`).
+
+### Opgeloste fouten
+- **GitHub Markdown formule-weergave ([#2](https://github.com/EvertJob/ha-cop-monitor/issues/2)):**
+  - *Oorzaak:* `$$...$$` binnen opsommingen en meerdere underscores (`_`) binnen inline `$...$` werden door GitHub als cursieve Markdown geparst.
+  - *Oplossing:* Alle formules in `README.md` en `docs/HANDLEIDING.md` omgezet naar ` ```math `-blokken (`c3ee09c`, `1d90f59`).
+- **Interactieve rekenmachine toonde geen formulekaarten ([#3](https://github.com/EvertJob/ha-cop-monitor/issues/3)):**
+  - *Oorzaak:* `el.manualCapRow` ontbrak in de elementenlijst, waardoor `calc()` afbrak met een `TypeError` vóórdat `#output` gevuld werd; daarnaast zakte de 2-koloms indeling te vroeg onder elkaar (`< 920px`).
+  - *Oplossing:* Element-lookup hersteld en breekpunt verlaagd naar `640px` (`d3a1084`, `77e32cf`).
+
+---
+
+## [v3.0.0] — 2026-12-21
+
+- Eerste volledige `v3`-release met SEPEMO H2/H3/H4, watercompensatie $\rho(T)\cdot c_p(T)$, Energy Integral (`°min`), Carnot/exergie, `specs.py`, stookseizoen-opslag en 4 Lovelace-kaarten met visuele editors.
