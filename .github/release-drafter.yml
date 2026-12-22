@@ -1,0 +1,31 @@
+name-template: "v$RESOLVED_VERSION"
+tag-template: "v$RESOLVED_VERSION"
+categories:
+  - title: "Nieuwe functies"
+    labels:
+      - "enhancement"
+  - title: "Opgeloste fouten"
+    labels:
+      - "bug"
+  - title: "Documentatie"
+    labels:
+      - "documentation"
+  - title: "Onderhoud & Dependencies"
+    labels:
+      - "dependencies"
+change-template: "- $TITLE (#$NUMBER) @$AUTHOR"
+version-resolver:
+  major:
+    labels:
+      - "major"
+  minor:
+    labels:
+      - "enhancement"
+  patch:
+    labels:
+      - "bug"
+  default: patch
+template: |
+  ## Wat is er nieuw in $RESOLVED_VERSION
+
+  $CHANGES

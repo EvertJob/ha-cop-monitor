@@ -1,0 +1,68 @@
+name: Issue & PR Triage Bot
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label and welcome new issue
+        if: github.event_name == 'issues'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const text = `${issue.title} ${issue.body || ""}`.toLowerCase();
+            const labels = [];
+
+            if (/\b(bug|fout|error|crash|stotter|werkt niet|broken|fail|issue)\b/.test(text)) {
+              labels.push("bug");
+            }
+            if (/\b(feature|request|wens|toevoeg|voorstel|enhancement|idee)\b/.test(text)) {
+              labels.push("enhancement");
+            }
+            if (/\b(doc|readme|handleiding|uitleg|typo|formule)\b/.test(text)) {
+              labels.push("documentation");
+            }
+            if (labels.length === 0) {
+              labels.push("triage");
+            }
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              labels,
+            });
+
+            if (issue.user.login !== context.repo.owner && !issue.user.login.endsWith("[bot]")) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `Bedankt voor je melding @${issue.user.login}! 👋\n\nIk heb automatisch het label \`${labels.join("`, `")}\` toegevoegd. Vermeld bij een bug graag je COP Monitor-versie, relevante Home Assistant-logmeldingen en welke sensoren gekoppeld zijn.`,
+              });
+            }
+
+      - name: Welcome new pull request
+        if: github.event_name == 'pull_request_target'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (pr.user.login !== context.repo.owner && !pr.user.login.endsWith("[bot]")) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: `Bedankt voor je Pull Request @${pr.user.login}! 🚀\n\nDe automatische checks (**Pytest Unit Tests**, **hassfest** en **HACS**) draaien nu op deze wijziging.`,
+              });
+            }

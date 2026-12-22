@@ -1,0 +1,26 @@
+name: Stale Issues & PRs
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          stale-issue-message: "Dit issue heeft al 60 dagen geen activiteit gehad en is gemarkeerd als inactief (`stale`). Reageer om het open te houden, anders wordt het over 14 dagen automatisch gesloten."
+          stale-pr-message: "Deze Pull Request heeft al 60 dagen geen activiteit gehad en is gemarkeerd als `stale`."
+          close-issue-message: "Automatisch gesloten wegens inactiviteit. Voel je vrij om het opnieuw te openen als het nog actueel is."
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-label: "stale"
+          stale-pr-label: "stale"
+          exempt-issue-labels: "pinned,keep-open"
+          exempt-pr-labels: "pinned,keep-open"

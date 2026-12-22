@@ -4,6 +4,17 @@ Alle belangrijke wijzigingen, nieuwe functies en opgeloste fouten voor **COP Mon
 
 ---
 
+## [Unreleased]
+
+### Nieuwe functies
+- **GitHub Repository Bots toegevoegd ([#11](https://github.com/EvertJob/ha-cop-monitor/issues/11)):**
+  - **Dependabot** (`.github/dependabot.yml`): wekelijkse automatische PR's voor updates van GitHub Actions.
+  - **Issue & PR Triage Bot** (`.github/workflows/triage-bot.yml`): automatische labels (`bug`, `enhancement`, `documentation`, `triage`) en welkomstreactie bij nieuwe issues en PR's.
+  - **Release Drafter** (`.github/workflows/release-drafter.yml` & `.github/release-drafter.yml`): houdt automatisch een concept-release bij per categorie.
+  - **Stale Bot** (`.github/workflows/stale.yml`): markeert inactieve issues/PR's na 60 dagen en sluit ze na 14 dagen zonder reactie.
+
+---
+
 ## [v3.1.0] — 2026-12-22
 
 ### Nieuwe functies
