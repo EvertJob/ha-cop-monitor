@@ -13,7 +13,7 @@ jobs:
   stale:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/stale@v9
+      - uses: actions/stale@v11
         with:
           stale-issue-message: "This issue has been inactive for 60 days and is marked as `stale`. Comment to keep it open, otherwise it will be closed automatically in 14 days."
           stale-pr-message: "This Pull Request has been inactive for 60 days and is marked as `stale`."
