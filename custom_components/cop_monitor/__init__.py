@@ -382,7 +382,7 @@ class CopMonitorCoordinator:
             pv_power_w=self._read_power(self.pv_power_entity),
             elec_price=price_val,
             cop_hat=self.calculator.live_cop or self.calculator.spec_reference_cop,
-            energy_integral=self.calculator.energy_integral,
+            energy_integral=self.calculator.energy_integral_deg_min,
             is_defrost=defrost_on,
             is_dhw=is_dhw,
             is_holiday=self._read_bool(self.holiday_entity),
