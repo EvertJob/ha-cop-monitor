@@ -1,5 +1,7 @@
 # Architectuur & RFC-Overzicht — Smart Heatpump & Energy Control
 
+> 🗺️ Zie ook de volledige **[Roadmap (Fase 0 t/m Backlog)](../ROADMAP.md)** en **[EPIC #20](https://github.com/EvertJob/ha-cop-monitor/issues/20)**.
+
 Deze map bevat uitgewerkte **RFC's (Request for Comments)** voor de doorontwikkeling van het Home Assistant + warmtepomp + energiemanagementsysteem:
 - **Warmtepomp:** Daikin Altherma 3 R F (`EHVX08S23EJ6V`, vloerverwarming + DHW-boiler)
 - **Telemetrie & Berekeningen:** `cop_monitor` (`v3.2.0`) + ESPAltherma + externe kWh-meters
