@@ -2,7 +2,7 @@
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=EvertJob&repository=ha-cop-monitor&category=integration)
 
-Event-driven **COP & SCOP Monitor** for heat pumps in Home Assistant (`v3.2.0`), built on the **SEPEMO framework (H2, H3, H4)** with factory reference curves (Daikin Altherma W35 incl. `EHVX08S23EJ6V`), Energy Integral (`°min`), heating season analytics, building heat loss (`W/K`), heating degree days (`Kd`), historical backfill, year-over-year comparison, diagnostic binary sensors, and **4 built-in multilingual Lovelace cards** (`EN`, `NL`, `DE`, `FR`, `ES`, `PL`).
+Event-driven **COP & SCOP Monitor** for heat pumps in Home Assistant (`v3.4.1`), built on the **SEPEMO framework (H2, H3, H4)** with factory reference curves (Daikin Altherma W35 incl. `EHVX08S23EJ6V`), Energy Integral (`°min`), heating season analytics, building heat loss (`W/K`), heating degree days (`Kd`), historical backfill, year-over-year comparison, diagnostic binary sensors, optional **Shadow Mode / Active Control** heating-curve autotuner, and **4 built-in multilingual Lovelace cards** (`EN`, `NL`, `DE`, `FR`, `ES`, `PL`).
 
 > 🌐 **[Interactive GitHub Pages Portal & Live Formula Calculator (EN / NL)](https://evertjob.github.io/ha-cop-monitor/)**  
 > 📖 **[Full Technical Manual](docs/MANUAL.md)** · 📋 **[Changelog](CHANGELOG.md)** · 🗺️ **[Project Roadmap](docs/ROADMAP.md)** · 💡 **[Architecture RFCs](docs/ideas/README.md)**
@@ -19,9 +19,22 @@ Event-driven **COP & SCOP Monitor** for heat pumps in Home Assistant (`v3.2.0`),
 - **Building & Efficiency Analytics:** Live and cumulative **Heat Loss (`W/K`)**, **Heating Degree Days (`Kd`)**, **Consumption per Degree-Day (`kWh/Kd`)**, **Defrost Loss (`%`)**, **DHW Share (`%`)**, **Average Runtime per Start (`min`)**, **Spec Performance Score (`%`)**, **Exergy Efficiency (`%` of Carnot)**, and **Live Cost per kWh Heat (`€/kWh`)**.
 - **Diagnostics (`binary_sensor`):** Automatic **Short-Cycling Detection** and **Frequent Defrost** alerts.
 - **Historical Backfill & YoY Comparison:** Reconstruct up to 10 years of hourly Long-Term Statistics via `cop_monitor.backfill_history` and compare periods (`Season`, `30 days`, `This month`, `This year`, `Custom`) year-over-year in the curve card.
-- **Season Report Export:** Export heating season totals and `1 °C` bins as Markdown or CSV via `cop_monitor.export_report`.
-- **4 Built-in Lovelace Cards:** Auto-registered with visual `<ha-form>` editors and automatic `EN / NL / DE / FR / ES / PL` language switching.
-- **Dry-Run Test Service:** Test calculations safely without a running heat pump using `cop_monitor.simulate_sample`.
+- **Season Report Export:** Export heating season totals and `1 °C` bins as Markdown or CSV directly in the service response via `cop_monitor.export_report`.
+- **4 Built-in Lovelace Cards:** Auto-registered with visual `<ha-form>` editors, per-tile toggles, custom entity slots, and automatic `EN / NL / DE / FR / ES / PL` language switching.
+- **Dry-Run Test Service:** Test calculations safely on an isolated temporary calculator without modifying real counters or Long-Term Statistics via `cop_monitor.simulate_sample`.
+- **Smart Control (Shadow Mode & Optional Active Control):** Built-in 2-point heating curve monitoring, clean-hour filtering (`solar < 100 W/m²`, stable outside temperature), and optional heating-curve offset autotuning with automatic baseline preservation and restoration.
+
+---
+
+## Smart Control: Shadow Mode vs. Active Control
+
+COP Monitor includes an optional heating-curve autotuner and central write layer (`control_mode` in **Settings → Devices & services → COP Monitor → Configure**):
+
+- **Shadow Mode (`shadow`, default):** Strictly **read-only**. Computes and exposes the recommended offset (`Shadow Effectieve Offset`), 2-point weather-compensated target (`Stooklijn Doeltemperatuur`), and clean measurement hours (`Autotuner Schone Meeturen`) without ever writing to your heat pump. Recommended for at least 14 days to verify behavior before enabling active control.
+- **Active Control (`active`, opt-in):** **Modifies your heat pump settings** by writing to the configured leaving-water offset `number` entity (e.g., `number.*_offset`).
+  - **Baseline preservation:** Before the first write, COP Monitor reads and stores the current value of the selected `number` entity as your `baseline_offset`. If the entity is unavailable or cannot be read, **no write is performed**.
+  - **Relative adjustments & safety clamps:** Autotuner steps (`±0.5 °C`, max 1× per 24 h after ≥ 8 clean hours, clamped to `±3.0 °C`) and combined adjustments (`±3.5 °C`) are applied **relative to your `baseline_offset`** (`baseline_offset + effective_offset`) and clamped to the `number` entity's `min`/`max` bounds.
+  - **Automatic restore:** During defrost or holiday mode, when switching back to **Shadow Mode**, when changing the target entity, or when disabling/removing the integration, COP Monitor automatically restores the exact stored `baseline_offset`.
 
 ---
 
@@ -190,4 +203,4 @@ Using `8.8 kWh` useful heat per m³ of natural gas:
 
 ## Documentation
 
-All configuration options, all 24 sensors, 2 diagnostic binary sensors, 2 reset buttons, all 3 services (`simulate_sample`, `backfill_history`, `export_report`), card options, and factory specs are documented in **[docs/MANUAL.md](docs/MANUAL.md)** and on the **[GitHub Pages Portal](https://evertjob.github.io/ha-cop-monitor/)**.
+All configuration options, all 27+ sensors, 2 diagnostic binary sensors, 2 reset buttons, Smart Control (Shadow Mode & Active Control), all 3 services (`simulate_sample`, `backfill_history`, `export_report`), card options, and factory specs are documented in **[docs/MANUAL.md](docs/MANUAL.md)** and on the **[GitHub Pages Portal](https://evertjob.github.io/ha-cop-monitor/)**.

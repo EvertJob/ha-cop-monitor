@@ -113,17 +113,92 @@ def test_shadow_mode_no_pv_and_autotuner_clean_hours() -> None:
     assert ctrl.autotuner_status == "tuned_down"
 
 
-def test_active_mode_safety_and_persistence() -> None:
-    ctrl = SmartControlController(control_mode="active", base_autotuner_offset=-1.0)
+def test_active_mode_baseline_capture_safety_and_restore() -> None:
+    ctrl = SmartControlController(control_mode="active")
     t0 = datetime(2026, 12, 22, 12, 0, 0)
+    ent = "number.altherma_offset"
 
-    # Normal active step returns effective_offset
+    # 1. If current device offset cannot be read, NEVER write
+    assert (
+        ctrl.evaluate_step(
+            now=t0,
+            outside_temp_c=4.0,
+            room_temp_c=21.0,
+            room_setpoint_c=21.0,
+            solar_w_m2=250.0,
+            grid_export_w=0.0,
+            pv_power_w=0.0,
+            elec_price=0.20,
+            cop_hat=4.0,
+            energy_integral=0.0,
+            is_defrost=False,
+            is_dhw=False,
+            is_holiday=False,
+            is_short_cycling=False,
+            current_device_offset=None,
+            device_offset_entity_id=ent,
+        )
+        is None
+    )
+    assert ctrl.baseline_offset is None
+    assert ctrl.optimizer_state == "ACTIVE_WAIT_BASELINE"
+
+    # 2. Once readable (user set 2.0), capture baseline = 2.0; do not write when effective == 0.0
+    assert (
+        ctrl.evaluate_step(
+            now=t0 + timedelta(minutes=1),
+            outside_temp_c=4.0,
+            room_temp_c=21.0,
+            room_setpoint_c=21.0,
+            solar_w_m2=250.0,
+            grid_export_w=0.0,
+            pv_power_w=0.0,
+            elec_price=0.20,
+            cop_hat=4.0,
+            energy_integral=0.0,
+            is_defrost=False,
+            is_dhw=False,
+            is_holiday=False,
+            is_short_cycling=False,
+            current_device_offset=2.0,
+            device_offset_entity_id=ent,
+        )
+        is None
+    )
+    assert ctrl.baseline_offset == 2.0
+    assert ctrl.has_written_active is False
+
+    # 3. Defrost before any active write must NOT overwrite the user's 2.0 with 0.0
+    assert (
+        ctrl.evaluate_step(
+            now=t0 + timedelta(minutes=2),
+            outside_temp_c=1.0,
+            room_temp_c=21.0,
+            room_setpoint_c=21.0,
+            solar_w_m2=50.0,
+            grid_export_w=0.0,
+            pv_power_w=0.0,
+            elec_price=0.20,
+            cop_hat=4.0,
+            energy_integral=0.0,
+            is_defrost=True,
+            is_dhw=False,
+            is_holiday=False,
+            is_short_cycling=False,
+            current_device_offset=2.0,
+            device_offset_entity_id=ent,
+        )
+        is None
+    )
+
+    # 4. Autotuner adjusts -1.0 -> target is baseline (2.0) + (-1.0) = 1.0
+    ctrl.base_autotuner_offset = -1.0
     write_val = ctrl.evaluate_step(
-        now=t0,
+        now=t0 + timedelta(minutes=3),
         outside_temp_c=4.0,
         room_temp_c=21.0,
         room_setpoint_c=21.0,
-        solar_w_m2=250.0,  # >100 W/m², excluded from clean hours
+        solar_w_m2=250.0,
         grid_export_w=4500.0,
         pv_power_w=5000.0,
         elec_price=0.20,
@@ -133,12 +208,15 @@ def test_active_mode_safety_and_persistence() -> None:
         is_dhw=False,
         is_holiday=False,
         is_short_cycling=False,
+        current_device_offset=2.0,
+        device_offset_entity_id=ent,
     )
-    assert write_val == -1.0
+    assert write_val == 1.0
     assert ctrl.clean_hours_today == 0
     assert ctrl.optimizer_state == "DHW_PV"
+    ctrl.record_active_write(ent, write_val)
 
-    # Defrost safety override returns 0.0
+    # 5. Defrost after an active write restores exact baseline (2.0), NOT 0.0
     safety_val = ctrl.evaluate_step(
         now=t0 + timedelta(minutes=5),
         outside_temp_c=1.0,
@@ -154,13 +232,44 @@ def test_active_mode_safety_and_persistence() -> None:
         is_dhw=False,
         is_holiday=False,
         is_short_cycling=False,
+        current_device_offset=1.0,
+        device_offset_entity_id=ent,
     )
-    assert safety_val == 0.0
+    assert safety_val == 2.0
     assert ctrl.optimizer_state == "SAFETY_DEFROST"
 
-    # Persistence round-trip
+    # 6. Persistence round-trip preserves baseline and write tracking
     saved = ctrl.to_dict()
-    restored = SmartControlController()
+    restored = SmartControlController(control_mode="active")
     restored.load_dict(saved)
     assert restored.base_autotuner_offset == -1.0
     assert restored.effective_offset == -1.0
+    assert restored.baseline_offset == 2.0
+    assert restored.has_written_active is True
+    assert restored.written_entity_id == ent
+
+    # 7. After restore, grace period keeps original baseline if cloud entity hasn't polled yet
+    t_restore = t0 + timedelta(minutes=10)
+    restored.mark_baseline_restored(t_restore)
+    assert restored.baseline_offset is None
+    assert restored.has_written_active is False
+    write_after_reload = restored.evaluate_step(
+        now=t_restore + timedelta(seconds=5),
+        outside_temp_c=4.0,
+        room_temp_c=21.0,
+        room_setpoint_c=21.0,
+        solar_w_m2=250.0,
+        grid_export_w=0.0,
+        pv_power_w=0.0,
+        elec_price=0.20,
+        cop_hat=4.0,
+        energy_integral=0.0,
+        is_defrost=False,
+        is_dhw=False,
+        is_holiday=False,
+        is_short_cycling=False,
+        current_device_offset=1.0,  # stale cloud value matching last_written_device_offset
+        device_offset_entity_id=ent,
+    )
+    assert restored.baseline_offset == 2.0
+    assert write_after_reload == 1.0

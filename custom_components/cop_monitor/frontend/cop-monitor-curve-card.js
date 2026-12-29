@@ -345,7 +345,7 @@ class CopMonitorCurveCard extends HTMLElement {
 
     const refVal = this._interpolateRef((this._data && this._data.reference_curve) || [], b.temp);
     const rows = [
-      `<div class="tip-head">${b.temp} ${this._t("tip_out")} <span>(${b.count}×)</span></div>`,
+      `<div class="tip-head">${this._esc(b.temp)} ${this._t("tip_out")} <span>(${this._esc(b.count)}×)</span></div>`,
     ];
     if (v.cop && b.cop != null) rows.push(`<div><i style="background:#3b82f6"></i>COP: <b>${b.cop.toFixed(2)}</b></div>`);
     if (v.ref && refVal != null) rows.push(`<div><i style="background:#60a5fa"></i>${this._t("tip_ref")}: <b>${refVal.toFixed(2)}</b></div>`);
@@ -531,7 +531,7 @@ class CopMonitorCurveCard extends HTMLElement {
     const silentCells = [];
     for (let t = -8; t <= 18; t += 2) {
       const b = binMap[t] || binMap[t + 1];
-      const lbl = !b ? "—" : b.silent_pct > 25 ? `${b.silent_pct}%` : this._t("off");
+      const lbl = !b ? "—" : b.silent_pct > 25 ? `${this._esc(b.silent_pct)}%` : this._t("off");
       const cls = b && b.silent_pct > 25 ? "on" : "";
       silentCells.push(`<span class="scell ${cls}">${lbl}</span>`);
     }
@@ -573,7 +573,7 @@ class CopMonitorCurveCard extends HTMLElement {
         .scop-big { font-size: 28px; font-weight: 700; color: #2ecc71; line-height: 1.1; }
         .scop-h3 { font-size: 14px; font-weight: 700; color: #a78bfa; margin-top: 2px; }
         .prog-track { width: 180px; height: 6px; border-radius: 999px; background: rgba(127,127,127,0.2); overflow: hidden; margin-top: 5px; }
-        .prog-fill { height: 100%; width: ${season.pct_elapsed || 0}%; background: #2ecc71; }
+        .prog-fill { height: 100%; width: ${Math.max(0, Math.min(100, Number(season.pct_elapsed) || 0))}%; background: #2ecc71; }
         .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
         .kpi-v { font-size: 17px; font-weight: 700; color: var(--primary-text-color); }
         .kpi-l { font-size: 11px; color: var(--secondary-text-color); }
@@ -657,19 +657,19 @@ class CopMonitorCurveCard extends HTMLElement {
           <div class="season-top">
             <div>
               <div class="sub">${this._t("scop_h2")}</div>
-              <div class="scop-big">${scopH2}</div>
-              <div class="scop-h3">${scopH3} <span class="sub">${this._t("scop_h3")}</span></div>
-              <div class="sub">${season.active_hours ?? 0} ${this._t("active_hrs")}</div>
+              <div class="scop-big">${this._esc(scopH2)}</div>
+              <div class="scop-h3">${this._esc(scopH3)} <span class="sub">${this._t("scop_h3")}</span></div>
+              <div class="sub">${this._esc(season.active_hours ?? 0)} ${this._t("active_hrs")}</div>
             </div>
             <div>
-              <div class="sub">${season.pct_elapsed ?? 0}${this._t("pct_elapsed")}</div>
+              <div class="sub">${this._esc(season.pct_elapsed ?? 0)}${this._t("pct_elapsed")}</div>
               <div class="prog-track"><div class="prog-fill"></div></div>
             </div>
           </div>
           <div class="kpis">
-            <div><div class="kpi-v">${season.net_heat_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("net_heat")}</div></div>
-            <div><div class="kpi-v">${season.elec_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("elec_heat")}</div></div>
-            <div><div class="kpi-v" style="color:#a78bfa">${season.buh_kwh ?? 0} kWh</div><div class="kpi-l">${this._t("buh_heat")}</div></div>
+            <div><div class="kpi-v">${this._esc(season.net_heat_kwh ?? 0)} kWh</div><div class="kpi-l">${this._t("net_heat")}</div></div>
+            <div><div class="kpi-v">${this._esc(season.elec_kwh ?? 0)} kWh</div><div class="kpi-l">${this._t("elec_heat")}</div></div>
+            <div><div class="kpi-v" style="color:#a78bfa">${this._esc(season.buh_kwh ?? 0)} kWh</div><div class="kpi-l">${this._t("buh_heat")}</div></div>
           </div>
         </div>` : ""}
 
@@ -694,11 +694,11 @@ class CopMonitorCurveCard extends HTMLElement {
       if (val == null) return "";
       const sign = val > 0 ? "+" : "";
       const cls = val === 0 ? "" : (val > 0) === goodWhenPositive ? "pos" : "neg";
-      return `<span class="${cls}">${sign}${val}${unit}</span>`;
+      return `<span class="${cls}">${sign}${this._esc(val)}${this._esc(unit)}</span>`;
     };
 
     const customDates = this._period === "custom"
-      ? `<div class="p-dates">${this._t("from")} <input type="date" class="p-start" value="${this._customStart}"/> ${this._t("to")} <input type="date" class="p-end" value="${this._customEnd}"/></div>`
+      ? `<div class="p-dates">${this._t("from")} <input type="date" class="p-start" value="${this._esc(this._customStart)}"/> ${this._t("to")} <input type="date" class="p-end" value="${this._esc(this._customEnd)}"/></div>`
       : "";
 
     return `
@@ -716,7 +716,7 @@ class CopMonitorCurveCard extends HTMLElement {
         ${customDates}
         ${
           cur.has_data
-            ? `<div class="sub" style="margin-bottom:6px">${cur.label}${prev.has_data ? ` vs. ${prev.label}` : this._t("no_prev")}</div>
+            ? `<div class="sub" style="margin-bottom:6px">${this._esc(cur.label)}${prev.has_data ? ` vs. ${this._esc(prev.label)}` : this._t("no_prev")}</div>
                <div class="cmp-grid">
                  <div class="cmp-card">
                    <div class="kpi-l">${this._t("avg_cop")}</div>
@@ -725,18 +725,18 @@ class CopMonitorCurveCard extends HTMLElement {
                  </div>
                  <div class="cmp-card">
                    <div class="kpi-l">${this._t("elec_use")}</div>
-                   <div class="cmp-val">${cur.elec_kwh} kWh</div>
-                   <div class="cmp-yoy">${prev.has_data ? `${this._t("last_yr")}: ${prev.elec_kwh} kWh (${fmtDelta(diff.elec_pct, "%", false)})` : "—"}</div>
+                   <div class="cmp-val">${this._esc(cur.elec_kwh)} kWh</div>
+                   <div class="cmp-yoy">${prev.has_data ? `${this._t("last_yr")}: ${this._esc(prev.elec_kwh)} kWh (${fmtDelta(diff.elec_pct, "%", false)})` : "—"}</div>
                  </div>
                  <div class="cmp-card">
                    <div class="kpi-l">${this._t("heat_out")}</div>
-                   <div class="cmp-val">${cur.thermal_kwh} kWh</div>
-                   <div class="cmp-yoy">${prev.has_data ? `${this._t("last_yr")}: ${prev.thermal_kwh} kWh (${fmtDelta(diff.thermal_pct, "%", true)})` : "—"}</div>
+                   <div class="cmp-val">${this._esc(cur.thermal_kwh)} kWh</div>
+                   <div class="cmp-yoy">${prev.has_data ? `${this._t("last_yr")}: ${this._esc(prev.thermal_kwh)} kWh (${fmtDelta(diff.thermal_pct, "%", true)})` : "—"}</div>
                  </div>
                  <div class="cmp-card">
                    <div class="kpi-l">${this._t("kwh_hdd")}</div>
                    <div class="cmp-val">${cur.kwh_per_hdd != null ? cur.kwh_per_hdd.toFixed(3) : "—"}</div>
-                   <div class="cmp-yoy">${prev.has_data && prev.kwh_per_hdd != null ? `${this._t("last_yr")}: ${prev.kwh_per_hdd.toFixed(3)} (${fmtDelta(diff.kwh_per_hdd_pct, "%", false)})` : `${this._t("out_avg")}: ${cur.avg_outside_temp_c ?? "—"} °C`}</div>
+                   <div class="cmp-yoy">${prev.has_data && prev.kwh_per_hdd != null ? `${this._t("last_yr")}: ${prev.kwh_per_hdd.toFixed(3)} (${fmtDelta(diff.kwh_per_hdd_pct, "%", false)})` : `${this._t("out_avg")}: ${this._esc(cur.avg_outside_temp_c ?? "—")} °C`}</div>
                  </div>
                </div>`
             : `<div class="sub">${this._t("no_hist")}</div>`

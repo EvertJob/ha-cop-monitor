@@ -4,6 +4,24 @@ All notable changes, new features, and bug fixes for **COP Monitor for Home Assi
 
 ---
 
+## [v3.4.1] — 2026-12-29
+
+### Fixed (HACS / Marketplace Review Follow-Up)
+- **`simulate_sample` attribute names:** Fixed `AttributeError` by reading `sim_calc.last_thermal_w` and `sim_calc.last_delta_t` (matching `CopCalculator`), covered by a coordinator unit test.
+- **`backfill_history` statistics & season safety:**
+  - Fixed `AttributeError` on `StatisticData` (`TypedDict`) by using dictionary indexing (`["sum"]`) instead of attribute access.
+  - Imported backfilled energy and COP statistics strictly **before** each sensor's first existing statistic, with cumulative energy sums aligned to end seamlessly at that first existing sum (preventing jumps or short-term statistic mismatches).
+  - Swapped in rebuilt season curve (`temp_bins`/`recent_samples`) and heat-loss accumulators only when they actually contain data.
+- **Active Control baseline preservation & automatic restore:**
+  - Reads and persists the user's current device offset (`baseline_offset`) before the first active write; skips writing if the entity cannot be read.
+  - Applies active adjustments relative to `baseline_offset` (clamped to the target `number` entity's bounds) instead of overwriting with `0.0`.
+  - Automatically restores the exact stored `baseline_offset` during defrost/holiday mode, when switching back to Shadow Mode, when changing target entity, or when unloading/removing the integration.
+  - Documented Shadow Mode and Active Control in `README.md` and `docs/MANUAL.md`.
+- **Card HTML escaping:** Added `_esc()` to all remaining `_num()` and WebSocket/period values inserted into `innerHTML` in `cop-monitor-banner-card.js`, `cop-monitor-card.js`, and `cop-monitor-curve-card.js`.
+- **Tests:** Added coordinator/service unit tests (`tests/test_coordinator_services.py`) covering `simulate_sample`, `backfill_history`, `export_report`, and Active Control baseline/restore lifecycle.
+
+---
+
 ## [v3.4.0] — 2026-12-29
 
 ### Security & Stability (HACS / Marketplace Review Fixes)
