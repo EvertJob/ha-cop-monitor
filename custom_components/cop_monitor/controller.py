@@ -24,8 +24,9 @@ from .const import (
     MAX_EFFECTIVE_OFFSET_C,
     MIN_AUTOTUNER_OFFSET_C,
     MIN_EFFECTIVE_OFFSET_C,
-    MODE_HOLD_SECONDS,
 )
+
+RELOAD_RESTORE_GRACE_SECONDS = 60.0
 
 
 def clamp(val: float, low: float, high: float) -> float:
@@ -84,6 +85,15 @@ class SmartControlController:
     pv_surplus_w: float = 0.0
     heat_price_per_kwh: float | None = None
 
+    # Active-control baseline tracking (restored when leaving Active Control or unloading)
+    baseline_offset: float | None = None
+    has_written_active: bool = False
+    written_entity_id: str | None = None
+    last_written_device_offset: float | None = None
+    _last_restored_baseline: float | None = None
+    _last_restored_entity_id: str | None = None
+    _last_restored_ts: float | None = None
+
     clean_hours_today: int = 0
     _outside_window: list[float] = field(default_factory=list)
     _room_errors_today: list[float] = field(default_factory=list)
@@ -109,6 +119,56 @@ class SmartControlController:
             self.price_optimizer_offset,
         )
 
+    @property
+    def target_device_offset(self) -> float | None:
+        """Absolute device offset (baseline + effective adjustment) when baseline is known."""
+        if self.baseline_offset is None:
+            return None
+        return round(self.baseline_offset + self.effective_offset, 2)
+
+    def _capture_baseline(
+        self,
+        *,
+        now: datetime,
+        current_device_offset: float | None,
+        entity_id: str | None,
+    ) -> float | None:
+        """Read and store the user's current device offset before any active write."""
+        if self.baseline_offset is not None:
+            return self.baseline_offset
+        if current_device_offset is None:
+            return None
+        # If an entry reload happened seconds after restoring the baseline on a slow
+        # cloud entity whose state still reflects our previous write, keep the original baseline.
+        if (
+            self._last_restored_baseline is not None
+            and self._last_restored_ts is not None
+            and entity_id is not None
+            and entity_id == self._last_restored_entity_id
+            and self.last_written_device_offset is not None
+            and abs(now.timestamp() - self._last_restored_ts) <= RELOAD_RESTORE_GRACE_SECONDS
+            and round(current_device_offset, 2) == round(self.last_written_device_offset, 2)
+        ):
+            self.baseline_offset = round(self._last_restored_baseline, 2)
+        else:
+            self.baseline_offset = round(current_device_offset, 2)
+        return self.baseline_offset
+
+    def record_active_write(self, entity_id: str, value: float) -> None:
+        """Record that an active write was successfully sent to the device."""
+        self.has_written_active = True
+        self.written_entity_id = entity_id
+        self.last_written_device_offset = round(value, 2)
+
+    def mark_baseline_restored(self, now: datetime) -> None:
+        """Clear active-write tracking after the baseline has been restored."""
+        self._last_restored_baseline = self.baseline_offset
+        self._last_restored_entity_id = self.written_entity_id
+        self._last_restored_ts = now.timestamp()
+        self.has_written_active = False
+        self.baseline_offset = None
+        self.written_entity_id = None
+
     def evaluate_step(
         self,
         *,
@@ -126,8 +186,14 @@ class SmartControlController:
         is_dhw: bool,
         is_holiday: bool,
         is_short_cycling: bool,
+        current_device_offset: float | None = None,
+        device_offset_entity_id: str | None = None,
     ) -> float | None:
-        """Run one Shadow/Active evaluation step. Returns target offset to write if active mode."""
+        """Run one Shadow/Active evaluation step.
+
+        Returns the absolute target value to write to the offset number entity
+        only in active mode when a baseline has been read and a write is needed.
+        """
         self._last_solar_w_m2 = solar_w_m2
 
         # 1. Modular PV surplus (0 W when no PV/export sensor is configured)
@@ -141,14 +207,16 @@ class SmartControlController:
         else:
             self.heat_price_per_kwh = None
 
-        # 3. Hardware safety precedence
+        # 3. Hardware safety precedence (defrost / holiday restore user baseline, never 0.0)
         if is_defrost or is_holiday:
             self.price_optimizer_offset = 0.0
             self.optimizer_state = "SAFETY_DEFROST" if is_defrost else "HOLIDAY"
             self.base_autotuner_offset, self.effective_offset = clamp_effective_offset(
                 self.base_autotuner_offset, 0.0
             )
-            return 0.0 if self.control_mode == "active" else None
+            if self.control_mode == "active" and self.has_written_active and self.baseline_offset is not None:
+                return self.baseline_offset
+            return None
 
         # 4. Clean-hour filter for RFC-002 Autotuner (sampled per hour)
         day_str = now.strftime("%Y-%m-%d")
@@ -211,14 +279,27 @@ class SmartControlController:
         elif pv_val == 0.0 and self.pv_surplus_w == 0.0:
             self.optimizer_state = "SHADOW_IDLE" if self.control_mode == "shadow" else "NOMINAL"
 
-        # 7. Central Write Layer clamp
+        # 7. Central Write Layer clamp (relative to captured user baseline)
         self.base_autotuner_offset, self.effective_offset = clamp_effective_offset(
             self.base_autotuner_offset,
             self.price_optimizer_offset,
         )
-        if self.control_mode == "active":
-            return self.effective_offset
-        return None
+        if self.control_mode != "active":
+            return None
+
+        baseline = self._capture_baseline(
+            now=now,
+            current_device_offset=current_device_offset,
+            entity_id=device_offset_entity_id,
+        )
+        if baseline is None:
+            self.optimizer_state = "ACTIVE_WAIT_BASELINE"
+            return None
+
+        target = round(baseline + self.effective_offset, 2)
+        if not self.has_written_active and target == baseline:
+            return None
+        return target
 
     def curve_target_for(self, t_outside: float | None) -> float | None:
         """Return the 2-point curve target (°C) at t_outside."""
@@ -241,6 +322,13 @@ class SmartControlController:
             "clean_hours_today": self.clean_hours_today,
             "last_clean_hour_key": self._last_clean_hour_key,
             "last_autotuner_date": self._last_autotuner_date,
+            "baseline_offset": self.baseline_offset,
+            "has_written_active": self.has_written_active,
+            "written_entity_id": self.written_entity_id,
+            "last_written_device_offset": self.last_written_device_offset,
+            "last_restored_baseline": self._last_restored_baseline,
+            "last_restored_entity_id": self._last_restored_entity_id,
+            "last_restored_ts": self._last_restored_ts,
         }
 
     def load_dict(self, data: dict[str, Any]) -> None:
@@ -258,3 +346,14 @@ class SmartControlController:
         self.clean_hours_today = int(data.get("clean_hours_today", 0))
         self._last_clean_hour_key = data.get("last_clean_hour_key")
         self._last_autotuner_date = data.get("last_autotuner_date")
+        b_off = data.get("baseline_offset")
+        self.baseline_offset = float(b_off) if b_off is not None else None
+        self.has_written_active = bool(data.get("has_written_active", False))
+        self.written_entity_id = data.get("written_entity_id")
+        lw = data.get("last_written_device_offset")
+        self.last_written_device_offset = float(lw) if lw is not None else None
+        rb = data.get("last_restored_baseline")
+        self._last_restored_baseline = float(rb) if rb is not None else None
+        self._last_restored_entity_id = data.get("last_restored_entity_id")
+        rts = data.get("last_restored_ts")
+        self._last_restored_ts = float(rts) if rts is not None else None

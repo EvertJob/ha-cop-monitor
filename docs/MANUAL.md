@@ -1,4 +1,4 @@
-# Technical Manual — COP Monitor (`v3.2.0`)
+# Technical Manual — COP Monitor (`v3.4.1`)
 
 > 🌐 **[Interactive GitHub Pages Portal & Calculator (EN / NL)](https://evertjob.github.io/ha-cop-monitor/)**
 
@@ -27,10 +27,11 @@
 
 | File | Purpose |
 |---|---|
-| `manifest.json` | Domain `cop_monitor`, version `3.2.0`, `after_dependencies: ["frontend", "http", "recorder"]`. |
-| `const.py` | Configuration keys, defaults, `CARD_VERSION = "3.2.0"`, and service constants. |
+| `manifest.json` | Domain `cop_monitor`, version `3.4.1`, `after_dependencies: ["frontend", "http", "recorder"]`. |
+| `const.py` | Configuration keys, defaults, `CARD_VERSION = "3.4.1"`, and service constants. |
 | `specs.py` | EN 14511 / EN 14825 W35 factory reference curves (Daikin Altherma 3 incl. `EHVX08S23EJ6V` & generic). |
 | `calculator.py` | Pure calculation engine (`CopCalculator`) for normalization, $\rho(T)\cdot c_p(T)$, trapezoidal integration, Energy Integral, SEPEMO H2/H3/H4, Carnot/exergy, heat loss `W/K`, degree days, defrost loss, DHW share, spec score, regression, and heating season state. |
+| `controller.py` | Pure-Python Smart Control state machine (`SmartControlController`): Shadow Mode, Active Control baseline preservation/restore, clean-hour filter, daily autotuner (`±0.5 °C`, clamp `±3.0 °C`), and 2-point heating curve calculation. |
 | `__init__.py` | `CopMonitorCoordinator`, state listeners, midnight timer (`00:00` local), `Store` persistence, WebSocket API (`get_curve_data`, `get_period_stats`), services (`simulate_sample`, `backfill_history`, `export_report`), and JS card registration. |
 | `config_flow.py` | Config Flow + Options Flow with automatic sensor detection (`_suggest_entities`). |
 | `sensor.py` | 24 sensor entities (22 core + 24 total with price entity) + `RestoreEntity` recovery across restarts. |
@@ -71,6 +72,13 @@ Configured via **Settings → Devices & services → Add integration → COP Mon
 | `fluid_heat_capacity` | No | `1.163` | Manual factor in `Wh/(L·K)` (e.g. for glycol) |
 | `max_dt_seconds` | No | `600` s | Maximum integration interval between updates |
 | `gas_price_per_m3` | No | `1.30` €/m³ | Reference natural gas price for savings |
+| `control_mode` | No | `shadow` | `shadow` (read-only preview) or `active` (**writes to `daikin_offset_entity`**) |
+| `daikin_offset_entity` | No | Auto | Writable heat pump leaving-water offset `number` entity (only written when `control_mode: active`) |
+| `solar_radiation_entity` | No | Auto | Solar irradiance sensor (`W/m²`) for `< 100 W/m²` clean-hour filter |
+| `grid_power_entity` / `grid_export_entity` / `pv_power_entity` | No | Auto / — | Optional P1/Equalizer grid import/export and PV sensors (`0 W` when absent) |
+| `ev_power_entity` / `ev_status_entity` / `ev_phase_mode` / `ev_min_surplus_w` / `pv_priority` | No | Auto / `auto_1_3` / `4100 W` / `dhw_first` | Optional EV charger telemetry and PV surplus priority settings |
+| `weather_entity` / `holiday_entity` | No | Auto | Optional weather entity and holiday binary sensor (pauses tuning and restores baseline) |
+| `curve_t1_out` / `curve_t1_sup` / `curve_t2_out` / `curve_t2_sup` | No | `-5 / 40 / 19 / 25 °C` | Two-point weather-compensated heating curve reference points (`[1-00]..[1-03]`) |
 
 *\*Required: either `thermal_power_entity`, or all three of `flow_entity` + `supply_temp_entity` + `return_temp_entity`.*
 
@@ -105,6 +113,16 @@ Configured via **Settings → Devices & services → Add integration → COP Mon
 24. `Cost per kWh Heat` (`{entry_id}_cost_per_kwh_heat`, `€/kWh` — when `price_entity` is set)
 25. `Live Cost per kWh Heat` (`{entry_id}_live_cost_per_kwh_heat`, `€/kWh` — when `price_entity` is set)
 26. `Gas Savings Today` (`{entry_id}_daily_gas_saving_eur`, `€` — when `price_entity` is set)
+27. `Shadow Effective Offset` (`{entry_id}_shadow_effective_offset`, `°C` — exposes `control_mode`, `optimizer_state`, `base_autotuner_offset`, `baseline_offset`, `target_device_offset`, `has_written_active`)
+28. `Heating Curve Target` (`{entry_id}_heating_curve_target`, `°C` — 2-point curve target at current outside temperature)
+29. `Autotuner Clean Hours` (`{entry_id}_autotuner_clean_hours`, `h` — clean hours collected today toward the 8-hour daily threshold)
+
+### 4.5 Smart Control: Shadow Mode & Active Control (`controller.py`)
+- **Shadow Mode (`control_mode: shadow`, default):** Never writes to any entity. Evaluates the clean-hour filter (`solar < 100 W/m²`, outside temperature spread `< 2 °C`, no defrost/DHW/holiday), computes daily autotuner recommendations (`±0.5 °C`, clamp `±3.0 °C`), and publishes them to the diagnostic sensors.
+- **Active Control (`control_mode: active`, opt-in):** Writes adjustments to `daikin_offset_entity` via `number.set_value`:
+  1. Before the first write, the current state of `daikin_offset_entity` is read and persisted as `baseline_offset` in `Store`. If the entity cannot be read (`unavailable`/`unknown`), no write is attempted (`ACTIVE_WAIT_BASELINE`).
+  2. All writes are relative to the user's baseline: `clamp_to_entity_bounds(baseline_offset + clamp(base_autotuner_offset + price_optimizer_offset, -3.5, +3.5))`.
+  3. During defrost or holiday mode, when switching back to `shadow`, when changing `daikin_offset_entity`, or when unloading/removing the integration, the exact stored `baseline_offset` is automatically restored via `number.set_value`.
 
 ### 4.2 Diagnostic Binary Sensors (`binary_sensor.py`)
 - **Short-cycling (`{entry_id}_short_cycling`):** `on` when `starts >= 4` and `avg_run_minutes < 18.0`.
@@ -119,15 +137,15 @@ Configured via **Settings → Devices & services → Add integration → COP Mon
 - **`cop_monitor/get_curve_data`**: returns bins, scatter points, linear regression, bivalence point, reference curve, and season summary.
 - **`cop_monitor/get_period_stats`**: queries hourly Recorder Long-Term Statistics for `season`, `30d`, `month`, `year`, or `custom` (`start_date`/`end_date`) and compares against the exact same period 1 year earlier.
 - **Services:**
-  - `cop_monitor.simulate_sample`: dry-run test without touching real heat pump entities.
-  - `cop_monitor.backfill_history`: reconstructs up to `3650` days of hourly Recorder statistics (`mean_type`) into LTS and optionally populates curve bins.
-  - `cop_monitor.export_report`: exports heating season summary and `1 °C` bins as `markdown` or `csv` (and optionally saves to `/config/www/`).
+  - `cop_monitor.simulate_sample`: isolated dry-run on a temporary calculator that returns calculated power, ΔT, COP, and kWh in the service response without modifying real counters or Long-Term Statistics.
+  - `cop_monitor.backfill_history`: reconstructs up to `3650` days of hourly Recorder statistics strictly before each sensor's first own statistic (aligning cumulative sums cleanly at the boundary) and swaps in the season curve/heat-loss data only when usable data was found.
+  - `cop_monitor.export_report`: returns heating season summary and `1 °C` bins as `markdown` or `csv` directly in the service response (`SupportsResponse.ONLY`).
 
 ---
 
 ## 5. The 4 Lovelace Cards (`frontend/`)
 
-All 4 cards auto-register via `add_extra_js_url(hass, f"{url}?v=3.2.0")`, include visual `<ha-form>` editors, and automatically switch between **EN, NL, DE, FR, ES, PL** based on `hass.language`.
+All 4 cards auto-register via `add_extra_js_url(hass, f"{url}?v=3.4.1")`, include visual `<ha-form>` editors, escape all dynamic text before rendering, and automatically switch between **EN, NL, DE, FR, ES, PL** based on `hass.language`.
 
 1. **`custom:cop-monitor-banner-card`** — Wide status banner (mode, duration, Energy Integral, input/output `W` & `kWh`, Live COP, Today COP, SCOP).
 2. **`custom:cop-monitor-card`** — Compact KPI card (color-coded Live COP, power bars, ΔT, exergy/Carnot, H2/Heating/DHW COP, savings, starts/defrost).

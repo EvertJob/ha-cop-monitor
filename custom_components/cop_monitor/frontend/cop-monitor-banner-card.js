@@ -147,8 +147,8 @@ class CopMonitorBannerCard extends HTMLElement {
     const liveSt = this._ent("live_cop");
     const attrs = liveSt?.attributes || {};
 
-    const elecW = Math.round(Number(attrs.electric_power_w || 0));
-    const thermalW = Math.round(Number(attrs.thermal_power_w || 0));
+    const elecW = Math.round(Number(attrs.electric_power_w) || 0);
+    const thermalW = Math.round(Number(attrs.thermal_power_w) || 0);
     const isRunning = elecW >= 100 || thermalW > 0;
     const modeLabel = this._modeLabel(attrs.mode_class || "idle", isRunning);
     const since = this._sinceText(attrs.status_since);
@@ -179,20 +179,20 @@ class CopMonitorBannerCard extends HTMLElement {
       cols.push(`
         <div class="col">
           <div><div class="cap">${this._t("power_in")}</div><div class="metric-val">${elecW}<small>W</small></div><div class="sub">${this._t("elec_live")}</div></div>
-          <div><div class="cap">${this._t("in_today")}</div><div class="metric-val">${elecKwh}<small>kWh</small></div><div class="sub">${this._t("elec")}</div></div>
+          <div><div class="cap">${this._t("in_today")}</div><div class="metric-val">${this._esc(elecKwh)}<small>kWh</small></div><div class="sub">${this._t("elec")}</div></div>
         </div>`);
     }
     if (cfg.show_power_out !== false) {
       cols.push(`
         <div class="col">
           <div><div class="cap">${this._t("power_out")}</div><div class="metric-val">${thermalW}<small>W</small></div><div class="sub">${this._t("therm_live")}</div></div>
-          <div><div class="cap">${this._t("out_today")}</div><div class="metric-val">${thermalKwh}<small>kWh</small></div><div class="sub">${this._t("therm")}</div></div>
+          <div><div class="cap">${this._t("out_today")}</div><div class="metric-val">${this._esc(thermalKwh)}<small>kWh</small></div><div class="sub">${this._t("therm")}</div></div>
         </div>`);
     }
     if (cfg.show_cop_scop !== false) {
       cols.push(`
         <div class="col">
-          <div><div class="cap">${this._t("cop_live")}</div><div class="metric-val">${liveCop}</div><div class="sub">${this._t("out_over_in")}</div></div>
+          <div><div class="cap">${this._t("cop_live")}</div><div class="metric-val">${this._esc(liveCop)}</div><div class="sub">${this._t("out_over_in")}</div></div>
           <div class="cop-pair">
             <div><div class="cap">${this._t("cop_today")}</div><div class="metric-val">${this._esc(dagCop)}</div><div class="sub">${this._t("goal")} ${this._esc(roomSet)} · ${this._t("outside")} ${this._esc(outsideT)}</div></div>
             <div><div class="cap">${this._t("scop")}</div><div class="metric-val">${this._esc(scop)}</div></div>

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import logging
 from pathlib import Path
 from typing import Any, Callable
@@ -320,25 +320,70 @@ class CopMonitorCoordinator:
             self.ev_power_entity,
             self.ev_status_entity,
             self.holiday_entity,
+            self.daikin_offset_entity,
         ]
         return [eid for eid in candidates if eid]
+
+    def _clamp_to_number_entity_bounds(self, entity_id: str, value: float) -> float:
+        """Clamp target value to the target number entity's min/max bounds if available."""
+        st = self.hass.states.get(entity_id)
+        if st is None:
+            return value
+        min_v = safe_float(st.attributes.get("min"))
+        max_v = safe_float(st.attributes.get("max"))
+        if min_v is not None and value < min_v:
+            value = min_v
+        if max_v is not None and value > max_v:
+            value = max_v
+        return round(value, 2)
 
     async def _async_write_daikin_offset(self, target_offset: float) -> None:
         """Central Write Layer: only this coordinator writes to the Daikin offset entity."""
         if not self.daikin_offset_entity:
             return
-        if self._last_written_offset == target_offset:
+        clamped = self._clamp_to_number_entity_bounds(self.daikin_offset_entity, target_offset)
+        if self._last_written_offset == clamped:
             return
-        self._last_written_offset = target_offset
+        current = self._read_float(self.daikin_offset_entity)
+        if current is not None and round(current, 2) == clamped and self.controller.has_written_active:
+            self._last_written_offset = clamped
+            return
         try:
             await self.hass.services.async_call(
                 "number",
                 "set_value",
-                {"entity_id": self.daikin_offset_entity, "value": target_offset},
-                blocking=False,
+                {"entity_id": self.daikin_offset_entity, "value": clamped},
+                blocking=True,
             )
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Failed to write Daikin offset %s: %s", target_offset, err)
+            _LOGGER.warning("Failed to write Daikin offset %s: %s", clamped, err)
+            return
+        self._last_written_offset = clamped
+        self.controller.record_active_write(self.daikin_offset_entity, clamped)
+        await self._store.async_save(self._export_store())
+
+    async def async_restore_baseline(self) -> bool:
+        """Restore the stored user baseline offset if Active Control previously modified it."""
+        if not self.controller.has_written_active or self.controller.baseline_offset is None:
+            return False
+        entity_id = self.controller.written_entity_id or self.daikin_offset_entity
+        if not entity_id:
+            return False
+        baseline = self._clamp_to_number_entity_bounds(entity_id, self.controller.baseline_offset)
+        try:
+            await self.hass.services.async_call(
+                "number",
+                "set_value",
+                {"entity_id": entity_id, "value": baseline},
+                blocking=True,
+            )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Failed to restore Daikin baseline offset %s on %s: %s", baseline, entity_id, err)
+            return False
+        self._last_written_offset = None
+        self.controller.mark_baseline_restored(dt_util.now())
+        await self._store.async_save(self._export_store())
+        return True
 
     @callback
     def _process_current_states(self, now: datetime) -> None:
@@ -371,6 +416,7 @@ class CopMonitorCoordinator:
         )
 
         is_dhw = bool(mode_str and any(k in mode_str.lower() for k in ("dhw", "water", "boiler")))
+        current_dev_offset = self._read_float(self.daikin_offset_entity)
         target_offset = self.controller.evaluate_step(
             now=now,
             outside_temp_c=outside_c,
@@ -386,6 +432,8 @@ class CopMonitorCoordinator:
             is_dhw=is_dhw,
             is_holiday=self._read_bool(self.holiday_entity),
             is_short_cycling=self.calculator.is_short_cycling,
+            current_device_offset=current_dev_offset,
+            device_offset_entity_id=self.daikin_offset_entity,
         )
         if target_offset is not None and self.daikin_offset_entity:
             self.hass.async_create_task(self._async_write_daikin_offset(target_offset))
@@ -403,6 +451,17 @@ class CopMonitorCoordinator:
         if stored and isinstance(stored, dict):
             self.controller.load_dict(stored.get("smart_controller", {}))
 
+        # If we switched back to Shadow Mode (or changed target entity) with an active write
+        # still pending restoration, restore the exact user baseline before proceeding.
+        if self.controller.has_written_active and (
+            self.controller.control_mode != "active"
+            or (
+                self.controller.written_entity_id is not None
+                and self.controller.written_entity_id != self.daikin_offset_entity
+            )
+        ):
+            await self.async_restore_baseline()
+
         self._process_current_states(dt_util.now())
         tracked = self._tracked_entities()
         if tracked:
@@ -416,7 +475,7 @@ class CopMonitorCoordinator:
             self.hass, self._async_periodic_save, timedelta(minutes=5)
         )
 
-    async def async_stop(self) -> None:
+    async def async_stop(self, *, restore_baseline: bool = False) -> None:
         """Persist Store data and unsubscribe all listeners."""
         if self._unsub_state_listener is not None:
             self._unsub_state_listener()
@@ -427,6 +486,8 @@ class CopMonitorCoordinator:
         if self._unsub_save_listener is not None:
             self._unsub_save_listener()
             self._unsub_save_listener = None
+        if restore_baseline:
+            await self.async_restore_baseline()
         await self._store.async_save(self._export_store())
 
     async def _async_periodic_save(self, now: datetime) -> None:
@@ -510,8 +571,8 @@ class CopMonitorCoordinator:
             "simulated": True,
             "power_w": power_w,
             "buh_power_w": buh_power_w,
-            "thermal_power_w": sim_calc.last_thermal_power_w,
-            "delta_t_c": sim_calc.last_delta_t_c,
+            "thermal_power_w": sim_calc.last_thermal_w,
+            "delta_t_c": sim_calc.last_delta_t,
             "live_cop": sim_calc.live_cop,
             "elec_kwh": round(sim_calc.daily_elec_kwh, 4),
             "thermal_kwh": round(sim_calc.daily_thermal_kwh, 4),
@@ -634,9 +695,9 @@ class CopMonitorCoordinator:
         season_elec_kwh = 0.0
         season_thermal_kwh = 0.0
         season_hours = 0
-        cop_stats: list[StatisticData] = []
-        elec_by_ts: dict[float, StatisticData] = {}
-        thermal_by_ts: dict[float, StatisticData] = {}
+        cop_by_ts: dict[float, float] = {}
+        elec_kwh_by_ts: dict[float, float] = {}
+        thermal_kwh_by_ts: dict[float, float] = {}
 
         for ts in sorted(by_ts):
             row = by_ts[ts]
@@ -721,19 +782,17 @@ class CopMonitorCoordinator:
                         temp_calc.season_heat_loss_num += raw_th_w * 3600.0
                         temp_calc.season_heat_loss_den += (room_c - out_c) * 3600.0
 
-            cop_stats.append(StatisticData(start=dt_utc, mean=round(cop, 2)))
-            elec_by_ts[ts] = StatisticData(
-                start=dt_utc, state=round(e_kwh, 3), sum=round(cum_elec_kwh, 3)
-            )
-            thermal_by_ts[ts] = StatisticData(
-                start=dt_utc, state=round(th_kwh, 3), sum=round(cum_thermal_kwh, 3)
-            )
+            cop_by_ts[ts] = round(cop, 2)
+            elec_kwh_by_ts[ts] = e_kwh
+            thermal_kwh_by_ts[ts] = th_kwh
 
         if hours_processed > 0:
-            calc.temp_bins = temp_calc.temp_bins
-            calc.recent_samples = temp_calc.recent_samples
-            calc.season_heat_loss_num = temp_calc.season_heat_loss_num
-            calc.season_heat_loss_den = temp_calc.season_heat_loss_den
+            if temp_calc.temp_bins:
+                calc.temp_bins = temp_calc.temp_bins
+                calc.recent_samples = temp_calc.recent_samples
+            if temp_calc.season_heat_loss_den > 0:
+                calc.season_heat_loss_num = temp_calc.season_heat_loss_num
+                calc.season_heat_loss_den = temp_calc.season_heat_loss_den
             calc.total_elec_kwh = cum_elec_kwh
             calc.total_h2_elec_kwh = cum_elec_kwh
             calc.total_thermal_kwh = cum_thermal_kwh
@@ -756,84 +815,123 @@ class CopMonitorCoordinator:
                 "sensor", DOMAIN, f"{self.entry.entry_id}_daily_thermal_kwh"
             )
 
-            recent_ids = [eid for eid in (eid_elec, eid_therm) if eid]
-            if recent_ids:
-                existing_recent = await recorder.async_add_executor_job(
+            target_ids = [eid for eid in (eid_live, eid_elec, eid_therm) if eid]
+            existing_all: dict[str, list[dict[str, Any]]] = {}
+            if target_ids:
+                existing_all = await recorder.async_add_executor_job(
                     statistics_during_period,
                     self.hass,
-                    end_dt - timedelta(days=14),
+                    datetime(1970, 1, 1, tzinfo=timezone.utc),
                     end_dt + timedelta(hours=1),
-                    set(recent_ids),
+                    set(target_ids),
                     "hour",
                     None,
-                    {"sum", "state"},
+                    {"sum", "state", "mean"},
                 )
-                for eid, target_map in (
-                    (eid_elec, elec_by_ts),
-                    (eid_therm, thermal_by_ts),
-                ):
-                    if not eid:
-                        continue
-                    existing_rows = {
-                        float(row["start"]): float(row.get("state") or 0.0)
-                        for row in existing_recent.get(eid, [])
-                    }
-                    all_ts = sorted(set(target_map.keys()) | set(existing_rows.keys()))
-                    running_sum = 0.0
-                    for rts in all_ts:
-                        if rts in target_map:
-                            running_sum = target_map[rts].sum or running_sum
-                        else:
-                            target_map[rts] = StatisticData(
-                                start=dt_util.utc_from_timestamp(rts),
-                                state=existing_rows[rts],
-                                sum=round(running_sum, 3),
-                            )
 
-            elec_stats = [elec_by_ts[k] for k in sorted(elec_by_ts)]
-            thermal_stats = [thermal_by_ts[k] for k in sorted(thermal_by_ts)]
+            def _build_aligned_energy_stats(
+                hourly_kwh: dict[float, float],
+                existing_rows: list[dict[str, Any]],
+            ) -> list[StatisticData]:
+                if existing_rows:
+                    first_row = min(existing_rows, key=lambda r: float(r["start"]))
+                    first_ts = float(first_row["start"])
+                    first_sum = float(first_row.get("sum") or 0.0)
+                    prior_ts = sorted(k for k in hourly_kwh if k < first_ts)
+                    if not prior_ts:
+                        return []
+                    total_prior = sum(hourly_kwh[k] for k in prior_ts)
+                    running = first_sum - total_prior
+                else:
+                    prior_ts = sorted(hourly_kwh)
+                    if not prior_ts:
+                        return []
+                    running = 0.0
+
+                stats_out: list[StatisticData] = [
+                    StatisticData(
+                        start=dt_util.utc_from_timestamp(prior_ts[0] - 3600),
+                        state=0.0,
+                        sum=round(running, 3),
+                    )
+                ]
+                for k in prior_ts:
+                    kwh = hourly_kwh[k]
+                    running += kwh
+                    stats_out.append(
+                        StatisticData(
+                            start=dt_util.utc_from_timestamp(k),
+                            state=round(kwh, 3),
+                            sum=round(running, 3),
+                        )
+                    )
+                if existing_rows and stats_out:
+                    first_row = min(existing_rows, key=lambda r: float(r["start"]))
+                    stats_out[-1]["sum"] = round(float(first_row.get("sum") or 0.0), 3)
+                return stats_out
+
             if eid_live:
-                async_import_statistics(
-                    self.hass,
-                    StatisticMetaData(
-                        has_sum=False,
-                        mean_type=StatisticMeanType.ARITHMETIC,
-                        name=None,
-                        source="recorder",
-                        statistic_id=eid_live,
-                        unit_class=None,
-                        unit_of_measurement=None,
-                    ),
-                    cop_stats,
+                existing_live = existing_all.get(eid_live, [])
+                first_live_ts = (
+                    min(float(r["start"]) for r in existing_live)
+                    if existing_live
+                    else None
                 )
+                cop_stats = [
+                    StatisticData(start=dt_util.utc_from_timestamp(k), mean=cop_by_ts[k])
+                    for k in sorted(cop_by_ts)
+                    if first_live_ts is None or k < first_live_ts
+                ]
+                if cop_stats:
+                    async_import_statistics(
+                        self.hass,
+                        StatisticMetaData(
+                            has_sum=False,
+                            mean_type=StatisticMeanType.ARITHMETIC,
+                            name=None,
+                            source="recorder",
+                            statistic_id=eid_live,
+                            unit_class=None,
+                            unit_of_measurement=None,
+                        ),
+                        cop_stats,
+                    )
             if eid_elec:
-                async_import_statistics(
-                    self.hass,
-                    StatisticMetaData(
-                        has_sum=True,
-                        mean_type=StatisticMeanType.NONE,
-                        name=None,
-                        source="recorder",
-                        statistic_id=eid_elec,
-                        unit_class="energy",
-                        unit_of_measurement="kWh",
-                    ),
-                    elec_stats,
+                elec_stats = _build_aligned_energy_stats(
+                    elec_kwh_by_ts, existing_all.get(eid_elec, [])
                 )
+                if elec_stats:
+                    async_import_statistics(
+                        self.hass,
+                        StatisticMetaData(
+                            has_sum=True,
+                            mean_type=StatisticMeanType.NONE,
+                            name=None,
+                            source="recorder",
+                            statistic_id=eid_elec,
+                            unit_class="energy",
+                            unit_of_measurement="kWh",
+                        ),
+                        elec_stats,
+                    )
             if eid_therm:
-                async_import_statistics(
-                    self.hass,
-                    StatisticMetaData(
-                        has_sum=True,
-                        mean_type=StatisticMeanType.NONE,
-                        name=None,
-                        source="recorder",
-                        statistic_id=eid_therm,
-                        unit_class="energy",
-                        unit_of_measurement="kWh",
-                    ),
-                    thermal_stats,
+                thermal_stats = _build_aligned_energy_stats(
+                    thermal_kwh_by_ts, existing_all.get(eid_therm, [])
                 )
+                if thermal_stats:
+                    async_import_statistics(
+                        self.hass,
+                        StatisticMetaData(
+                            has_sum=True,
+                            mean_type=StatisticMeanType.NONE,
+                            name=None,
+                            source="recorder",
+                            statistic_id=eid_therm,
+                            unit_class="energy",
+                            unit_of_measurement="kWh",
+                        ),
+                        thermal_stats,
+                    )
 
         sorted_ts = sorted(by_ts)
         return {
@@ -1253,10 +1351,10 @@ async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a COP Monitor config entry cleanly."""
+    """Unload a COP Monitor config entry cleanly and restore any active offset baseline."""
     coordinator = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     if isinstance(coordinator, CopMonitorCoordinator):
-        await coordinator.async_stop()
+        await coordinator.async_stop(restore_baseline=True)
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
@@ -1270,3 +1368,34 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass.services.async_remove(DOMAIN, SERVICE_EXPORT_REPORT)
 
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ensure any stored active-control baseline offset is restored when the entry is removed."""
+    store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}_{entry.entry_id}")
+    stored = await store.async_load()
+    if isinstance(stored, dict):
+        sc = stored.get("smart_controller")
+        if (
+            isinstance(sc, dict)
+            and sc.get("has_written_active")
+            and sc.get("baseline_offset") is not None
+        ):
+            cfg = {**entry.data, **entry.options}
+            entity_id = sc.get("written_entity_id") or cfg.get(CONF_DAIKIN_OFFSET_ENTITY)
+            if entity_id:
+                try:
+                    await hass.services.async_call(
+                        "number",
+                        "set_value",
+                        {"entity_id": entity_id, "value": float(sc["baseline_offset"])},
+                        blocking=True,
+                    )
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning(
+                        "Failed to restore baseline offset %s on %s during removal: %s",
+                        sc["baseline_offset"],
+                        entity_id,
+                        err,
+                    )
+    await store.async_remove()

@@ -208,9 +208,9 @@ class CopMonitorCard extends HTMLElement {
     const liveCost = this._num("live_kosten_per_kwh_warmte", 3);
     const gasCostEq = this._ent("live_kosten_per_kwh_warmte")?.attributes?.gas_cost_per_kwh_heat ?? "—";
 
-    const elecW = Number(attrs.electric_power_w || 0);
-    const thermalW = Number(attrs.thermal_power_w || 0);
-    const buhW = Number(attrs.buh_power_w || 0);
+    const elecW = Number(attrs.electric_power_w) || 0;
+    const thermalW = Number(attrs.thermal_power_w) || 0;
+    const buhW = Number(attrs.buh_power_w) || 0;
     const deltaT = attrs.delta_t_c ?? "—";
     const outsideT = attrs.outside_temp_c ?? "—";
     const mode = attrs.mode || this._t("idle");
@@ -287,8 +287,8 @@ class CopMonitorCard extends HTMLElement {
         ${cfg.show_hero !== false ? `
         <div class="hero">
           <div class="cop-big">
-            <div class="cop-val">${liveCop}</div>
-            <div class="cop-lbl">${this._t("live_cop")}</div>
+            <div class="cop-val">${this._esc(liveCop)}</div>
+            <div class="cop-lbl">${this._esc(this._t("live_cop"))}</div>
           </div>
           <div class="bars">
             <div class="bar-row">
