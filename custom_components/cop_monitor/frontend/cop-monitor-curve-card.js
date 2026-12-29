@@ -451,6 +451,12 @@ class CopMonitorCurveCard extends HTMLElement {
     }
   }
 
+  _esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   _render() {
     if (!this.shadowRoot) return;
     const d = this._data || {};
@@ -589,12 +595,12 @@ class CopMonitorCurveCard extends HTMLElement {
       <ha-card>
         <div class="top">
           <div>
-            <div class="title">${this._config.title || this._t("default_title")}</div>
-            <div class="sub">${samples.length} ${this._t("samples")} · ${bins.length} ${this._t("bins")}${reg.heat_loss_minus10_kw != null ? ` · ${this._t("heat_loss")}: ${reg.heat_loss_minus10_kw} kW` : ""}${reg.bivalence_temp_c != null ? ` · ${this._t("bivalence")}: ${reg.bivalence_temp_c} °C` : ""}</div>
+            <div class="title">${this._esc(this._config.title || this._t("default_title"))}</div>
+            <div class="sub">${samples.length} ${this._t("samples")} · ${bins.length} ${this._t("bins")}${reg.heat_loss_minus10_kw != null ? ` · ${this._t("heat_loss")}: ${this._esc(reg.heat_loss_minus10_kw)} kW` : ""}${reg.bivalence_temp_c != null ? ` · ${this._t("bivalence")}: ${this._esc(reg.bivalence_temp_c)} °C` : ""}</div>
           </div>
           <div class="top-right">
             <button type="button" class="zoom-btn">${this._zoomActive ? this._t("zoom_full") : this._t("zoom_active")}</button>
-            <span class="badge">${season.label || this._t("season")}</span>
+            <span class="badge">${this._esc(season.label || this._t("season"))}</span>
           </div>
         </div>
 

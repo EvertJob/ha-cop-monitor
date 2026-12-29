@@ -158,6 +158,12 @@ class CopMonitorCard extends HTMLElement {
     return Number.isFinite(n) ? n.toFixed(digits) : v;
   }
 
+  _esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   _copColor(copStr) {
     const n = Number(copStr);
     if (!Number.isFinite(n)) return "var(--secondary-text-color)";
@@ -218,7 +224,7 @@ class CopMonitorCard extends HTMLElement {
 
     const tiles = [];
     const addTile = (lbl, val, sub = "") => {
-      tiles.push(`<div class="tile"><div class="tile-lbl">${lbl}</div><div class="tile-val">${val}</div>${sub ? `<div class="tile-sub">${sub}</div>` : ""}</div>`);
+      tiles.push(`<div class="tile"><div class="tile-lbl">${this._esc(lbl)}</div><div class="tile-val">${this._esc(val)}</div>${sub ? `<div class="tile-sub">${this._esc(sub)}</div>` : ""}</div>`);
     };
 
     if (cfg.show_day_cop !== false) addTile(this._t("day_cop"), dagCop, `H2: ${dagCopH2}`);
@@ -271,10 +277,10 @@ class CopMonitorCard extends HTMLElement {
       </style>
       <ha-card>
         <div class="header">
-          <div class="title">${title}</div>
+          <div class="title">${this._esc(title)}</div>
           <div class="badges">
-            ${simulated ? `<span class="badge sim">${this._t("sim")}</span>` : ""}
-            <span class="badge">${mode}</span>
+            ${simulated ? `<span class="badge sim">${this._esc(this._t("sim"))}</span>` : ""}
+            <span class="badge">${this._esc(mode)}</span>
           </div>
         </div>
 
@@ -294,9 +300,9 @@ class CopMonitorCard extends HTMLElement {
               <div class="track"><div class="fill-el"></div></div>
             </div>
             <div class="sub-meta">
-              <span>ΔT: <b>${deltaT} °C</b></span>
-              <span>${this._t("outside")}: <b>${outsideT} °C</b></span>
-              <span>${this._t("exergy")}: <b>${exergy}%</b> (Carnot ${carnot})</span>
+              <span>ΔT: <b>${this._esc(deltaT)} °C</b></span>
+              <span>${this._esc(this._t("outside"))}: <b>${this._esc(outsideT)} °C</b></span>
+              <span>${this._esc(this._t("exergy"))}: <b>${this._esc(exergy)}%</b> (Carnot ${this._esc(carnot)})</span>
             </div>
           </div>
         </div>` : ""}

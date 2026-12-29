@@ -158,7 +158,6 @@ EXPORT_REPORT_SCHEMA = vol.Schema(
         vol.Optional(ATTR_ENTRY_ID): cv.string,
         vol.Optional(ATTR_DEVICE_ID): cv.string,
         vol.Optional("format", default="markdown"): vol.In(["markdown", "csv"]),
-        vol.Optional("save_to_www", default=True): cv.boolean,
     }
 )
 
@@ -460,8 +459,8 @@ class CopMonitorCoordinator:
         return_temp_c: float | None = None,
         duration_seconds: int = 300,
         mode: str | None = None,
-    ) -> None:
-        """Run a dry-run simulation sample through the real calculator."""
+    ) -> dict[str, Any]:
+        """Run a dry-run simulation sample on an isolated temporary calculator."""
         if thermal_power_w is None and not (
             flow_l_min is not None
             and supply_temp_c is not None
@@ -471,24 +470,54 @@ class CopMonitorCoordinator:
                 "Geef thermal_power_w op, of geef flow_l_min, supply_temp_c en return_temp_c op."
             )
 
-        self.calculator.process_sample(
-            now=dt_util.now(),
-            power_w=power_w,
-            buh_power_w=buh_power_w,
-            thermal_power_w=thermal_power_w,
-            flow_l_min=flow_l_min,
-            supply_temp_c=supply_temp_c,
-            supply_setpoint_c=self._read_float(self.supply_setpoint_entity),
-            return_temp_c=return_temp_c,
-            room_temp_c=self._read_float(self.room_temp_entity),
-            room_setpoint_c=self._read_float(self.room_setpoint_entity),
-            mode=mode,
-            outside_temp_c=self._read_float(self.outside_temp_entity),
-            price_eur_kwh=self._read_float(self.price_entity),
-            override_dt_seconds=float(duration_seconds),
-            simulated=True,
+        sim_calc = CopCalculator(
+            min_power_w=self.calculator.min_power_w,
+            max_cop=self.calculator.max_cop,
+            fluid_heat_capacity=self.calculator.fluid_heat_capacity,
+            water_temp_compensation=self.calculator.water_temp_compensation,
+            max_dt_seconds=max(self.calculator.max_dt_seconds, duration_seconds),
+            gas_price_per_m3=self.calculator.gas_price_per_m3,
+            reference_model=self.calculator.reference_model,
         )
-        self._notify_listeners()
+        now = dt_util.now()
+        t_start = now - timedelta(seconds=duration_seconds)
+        sup_set = self._read_float(self.supply_setpoint_entity)
+        room_t = self._read_float(self.room_temp_entity)
+        room_set = self._read_float(self.room_setpoint_entity)
+        out_t = self._read_float(self.outside_temp_entity)
+        price = self._read_float(self.price_entity)
+
+        for ts in (t_start, now):
+            sim_calc.process_sample(
+                now=ts,
+                power_w=power_w,
+                buh_power_w=buh_power_w,
+                thermal_power_w=thermal_power_w,
+                flow_l_min=flow_l_min,
+                supply_temp_c=supply_temp_c,
+                supply_setpoint_c=sup_set,
+                return_temp_c=return_temp_c,
+                room_temp_c=room_t,
+                room_setpoint_c=room_set,
+                mode=mode,
+                outside_temp_c=out_t,
+                price_eur_kwh=price,
+                override_dt_seconds=float(duration_seconds) if ts == now else None,
+                simulated=True,
+            )
+
+        return {
+            "simulated": True,
+            "power_w": power_w,
+            "buh_power_w": buh_power_w,
+            "thermal_power_w": sim_calc.last_thermal_power_w,
+            "delta_t_c": sim_calc.last_delta_t_c,
+            "live_cop": sim_calc.live_cop,
+            "elec_kwh": round(sim_calc.daily_elec_kwh, 4),
+            "thermal_kwh": round(sim_calc.daily_thermal_kwh, 4),
+            "duration_seconds": duration_seconds,
+            "mode": sim_calc.last_mode,
+        }
 
     async def async_reset_daily(self) -> None:
         """Reset daily counters."""
@@ -580,10 +609,15 @@ class CopMonitorCoordinator:
         fl_unit = _get_unit(self.flow_entity)
 
         calc = self.calculator
-        calc.temp_bins.clear()
-        calc.recent_samples.clear()
-        calc.season_heat_loss_num = 0.0
-        calc.season_heat_loss_den = 0.0
+        temp_calc = CopCalculator(
+            min_power_w=calc.min_power_w,
+            max_cop=calc.max_cop,
+            fluid_heat_capacity=calc.fluid_heat_capacity,
+            water_temp_compensation=calc.water_temp_compensation,
+            max_dt_seconds=calc.max_dt_seconds,
+            gas_price_per_m3=calc.gas_price_per_m3,
+            reference_model=calc.reference_model,
+        )
 
         now_local = dt_util.now()
         season_year = now_local.year if now_local.month >= 10 else now_local.year - 1
@@ -674,7 +708,7 @@ class CopMonitorCoordinator:
                 season_elec_kwh += e_kwh
                 season_thermal_kwh += th_kwh
                 if out_c is not None:
-                    calc._record_curve_point(
+                    temp_calc._record_curve_point(
                         now=dt_utc,
                         outside_temp_c=out_c,
                         cop=round(cop, 2),
@@ -684,8 +718,8 @@ class CopMonitorCoordinator:
                         silent_active=False,
                     )
                     if room_c is not None and (room_c - out_c) >= 3.0:
-                        calc.season_heat_loss_num += raw_th_w * 3600.0
-                        calc.season_heat_loss_den += (room_c - out_c) * 3600.0
+                        temp_calc.season_heat_loss_num += raw_th_w * 3600.0
+                        temp_calc.season_heat_loss_den += (room_c - out_c) * 3600.0
 
             cop_stats.append(StatisticData(start=dt_utc, mean=round(cop, 2)))
             elec_by_ts[ts] = StatisticData(
@@ -696,6 +730,10 @@ class CopMonitorCoordinator:
             )
 
         if hours_processed > 0:
+            calc.temp_bins = temp_calc.temp_bins
+            calc.recent_samples = temp_calc.recent_samples
+            calc.season_heat_loss_num = temp_calc.season_heat_loss_num
+            calc.season_heat_loss_den = temp_calc.season_heat_loss_den
             calc.total_elec_kwh = cum_elec_kwh
             calc.total_h2_elec_kwh = cum_elec_kwh
             calc.total_thermal_kwh = cum_thermal_kwh
@@ -703,7 +741,7 @@ class CopMonitorCoordinator:
                 calc.season_heating_elec_kwh = season_elec_kwh
                 calc.season_heating_thermal_kwh = season_thermal_kwh
                 calc.season_active_seconds = season_hours * 3600.0
-            await self._store.async_save(calc.export_store_data())
+            await self._store.async_save(self._export_store())
             self._notify_listeners()
 
         if import_statistics and hours_processed > 0:
@@ -730,19 +768,26 @@ class CopMonitorCoordinator:
                     None,
                     {"sum", "state"},
                 )
-                for eid, target_map, final_sum in (
-                    (eid_elec, elec_by_ts, cum_elec_kwh),
-                    (eid_therm, thermal_by_ts, cum_thermal_kwh),
+                for eid, target_map in (
+                    (eid_elec, elec_by_ts),
+                    (eid_therm, thermal_by_ts),
                 ):
                     if not eid:
                         continue
-                    for row in existing_recent.get(eid, []):
-                        rts = float(row["start"])
-                        if rts not in target_map:
+                    existing_rows = {
+                        float(row["start"]): float(row.get("state") or 0.0)
+                        for row in existing_recent.get(eid, [])
+                    }
+                    all_ts = sorted(set(target_map.keys()) | set(existing_rows.keys()))
+                    running_sum = 0.0
+                    for rts in all_ts:
+                        if rts in target_map:
+                            running_sum = target_map[rts].sum or running_sum
+                        else:
                             target_map[rts] = StatisticData(
                                 start=dt_util.utc_from_timestamp(rts),
-                                state=float(row.get("state") or 0.0),
-                                sum=round(final_sum, 3),
+                                state=existing_rows[rts],
+                                sum=round(running_sum, 3),
                             )
 
             elec_stats = [elec_by_ts[k] for k in sorted(elec_by_ts)]
@@ -1084,13 +1129,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if not hass.services.has_service(DOMAIN, SERVICE_SIMULATE_SAMPLE):
 
-        async def _handle_simulate_sample(call: ServiceCall) -> None:
+        async def _handle_simulate_sample(call: ServiceCall) -> dict[str, Any]:
             target = _resolve_coordinator(
                 hass,
                 call.data.get(ATTR_ENTRY_ID),
                 call.data.get(ATTR_DEVICE_ID),
             )
-            await target.async_simulate_sample(
+            return await target.async_simulate_sample(
                 power_w=call.data[ATTR_POWER_W],
                 buh_power_w=call.data[ATTR_BUH_POWER_W],
                 thermal_power_w=call.data.get(ATTR_THERMAL_POWER_W),
@@ -1106,6 +1151,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             SERVICE_SIMULATE_SAMPLE,
             _handle_simulate_sample,
             schema=SIMULATE_SAMPLE_SCHEMA,
+            supports_response=SupportsResponse.OPTIONAL,
         )
 
     if not hass.services.has_service(DOMAIN, SERVICE_BACKFILL_HISTORY):
@@ -1140,7 +1186,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 call.data.get(ATTR_DEVICE_ID),
             )
             fmt = call.data["format"]
-            save_to_www = call.data["save_to_www"]
             payload = target.calculator.get_curve_payload()
             season = payload["season"]
             reg = payload["regression"]
@@ -1158,7 +1203,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         f"{b['silent_pct']}"
                     )
                 content = "\n".join(lines) + "\n"
-                ext = "csv"
             else:
                 md = [
                     f"# COP Monitor Seizoensrapport — {target.name}",
@@ -1185,34 +1229,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         f"| {b['temp']} | {b['count']} | {b['cop']} | {b['thermal_kw']} | {b['total_kw']} | {rt} | {b['silent_pct']}% |"
                     )
                 content = "\n".join(md) + "\n"
-                ext = "md"
 
-            result: dict[str, Any] = {
+            return {
                 "format": fmt,
                 "bins_count": len(bins),
                 "report": content,
             }
-            if save_to_www:
-                fname = f"cop_monitor_report_{target.entry.entry_id[:8]}.{ext}"
-                www_dir = Path(hass.config.path("www"))
-                out_path = www_dir / fname
-
-                def _write() -> None:
-                    www_dir.mkdir(parents=True, exist_ok=True)
-                    out_path.write_text(content, encoding="utf-8")
-
-                await hass.async_add_executor_job(_write)
-                result["file"] = str(out_path)
-                result["url"] = f"/local/{fname}"
-
-            return result
 
         hass.services.async_register(
             DOMAIN,
             SERVICE_EXPORT_REPORT,
             _handle_export_report,
             schema=EXPORT_REPORT_SCHEMA,
-            supports_response=SupportsResponse.OPTIONAL,
+            supports_response=SupportsResponse.ONLY,
         )
 
     return True

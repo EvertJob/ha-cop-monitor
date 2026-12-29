@@ -401,6 +401,12 @@ class CopMonitorFlowCard extends HTMLElement {
     });
   }
 
+  _esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   _render() {
     if (!this._hass || !this.shadowRoot) return;
     this._mount();
@@ -600,7 +606,7 @@ class CopMonitorFlowCard extends HTMLElement {
 
     const allChips = [...statusChips, ...customChips];
     const chipsHtml = allChips
-      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${c.lbl}: ${c.text}</span>`)
+      .map((c) => `<span class="chip ${c.on ? "on" : ""}">${this._esc(c.lbl)}: ${this._esc(c.text)}</span>`)
       .join("");
     if (this._lastChipsHtml !== chipsHtml) {
       this._lastChipsHtml = chipsHtml;
@@ -623,6 +629,12 @@ class CopMonitorFlowCardEditor extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (this._form) this._form.hass = hass;
+  }
+
+  _esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
   }
 
   _render() {

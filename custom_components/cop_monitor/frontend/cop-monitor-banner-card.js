@@ -135,6 +135,12 @@ class CopMonitorBannerCard extends HTMLElement {
     return this._t("running");
   }
 
+  _esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   _render() {
     if (!this._hass || !this.shadowRoot) return;
     const cfg = this._config;
@@ -162,9 +168,9 @@ class CopMonitorBannerCard extends HTMLElement {
       <div class="col">
         <div>
           <div class="cap">${this._t("status")}</div>
-          <div class="status-main">${modeLabel}</div>
-          <div class="sub">${isRunning ? this._t("active") : this._t("idle")}</div>
-          <div class="sub">${since}</div>
+          <div class="status-main">${this._esc(modeLabel)}</div>
+          <div class="sub">${this._esc(isRunning ? this._t("active") : this._t("idle"))}</div>
+          <div class="sub">${this._esc(since)}</div>
         </div>
         ${cfg.show_integral !== false ? `<div class="integral">ENERGY INTEGRAL <span>${Math.round(Number(integral) || 0)} °min</span></div>` : ""}
       </div>`);
@@ -188,8 +194,8 @@ class CopMonitorBannerCard extends HTMLElement {
         <div class="col">
           <div><div class="cap">${this._t("cop_live")}</div><div class="metric-val">${liveCop}</div><div class="sub">${this._t("out_over_in")}</div></div>
           <div class="cop-pair">
-            <div><div class="cap">${this._t("cop_today")}</div><div class="metric-val">${dagCop}</div><div class="sub">${this._t("goal")} ${roomSet} · ${this._t("outside")} ${outsideT}</div></div>
-            <div><div class="cap">${this._t("scop")}</div><div class="metric-val">${scop}</div></div>
+            <div><div class="cap">${this._t("cop_today")}</div><div class="metric-val">${this._esc(dagCop)}</div><div class="sub">${this._t("goal")} ${this._esc(roomSet)} · ${this._t("outside")} ${this._esc(outsideT)}</div></div>
+            <div><div class="cap">${this._t("scop")}</div><div class="metric-val">${this._esc(scop)}</div></div>
           </div>
         </div>`);
     }
@@ -199,10 +205,10 @@ class CopMonitorBannerCard extends HTMLElement {
       const entId = cfg[`extra_${i}_entity`];
       if (!entId) continue;
       const st = this._hass.states[entId];
-      const lbl = cfg[`extra_${i}_label`] || st?.attributes?.friendly_name || entId;
+      const lbl = this._esc(cfg[`extra_${i}_label`] || st?.attributes?.friendly_name || entId);
       const raw = st ? st.state : "—";
-      const unit = st?.attributes?.unit_of_measurement || "";
-      const val = ["unknown", "unavailable", "None", ""].includes(raw) ? "—" : raw;
+      const unit = this._esc(st?.attributes?.unit_of_measurement || "");
+      const val = this._esc(["unknown", "unavailable", "None", ""].includes(raw) ? "—" : raw);
       extraBlocks.push(`<div><div class="cap">${lbl}</div><div class="metric-val">${val}${unit ? `<small>${unit}</small>` : ""}</div></div>`);
     }
     if (extraBlocks.length) {
@@ -243,6 +249,12 @@ class CopMonitorBannerCardEditor extends HTMLElement {
     if (this._form) this._form.hass = hass;
     this._render();
   }
+  _esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const lang = (this._hass?.language || this._hass?.locale?.language || "en").slice(0, 2).toLowerCase();

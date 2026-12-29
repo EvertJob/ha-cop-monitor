@@ -4,7 +4,17 @@ All notable changes, new features, and bug fixes for **COP Monitor for Home Assi
 
 ---
 
-## [Unreleased] — Phase 0/1 Smart Control & Shadow Mode ([#18](https://github.com/EvertJob/ha-cop-monitor/issues/18), [#19](https://github.com/EvertJob/ha-cop-monitor/issues/19))
+## [v3.4.0] — 2026-12-29
+
+### Security & Stability (HACS / Marketplace Review Fixes)
+- **Removed `/config/www/` file export from `export_report`:** Removed `save_to_www` and `/local/` file writing so household energy/temperature reports are only returned directly via the service response (`SupportsResponse.ONLY`).
+- **XSS prevention in all 4 Lovelace cards:** Escaped all entity names, states, units, attributes, and card config text with `_esc()` before inserting into `innerHTML` in `cop-monitor-card.js`, `cop-monitor-banner-card.js`, `cop-monitor-flow-card.js`, and `cop-monitor-curve-card.js`.
+- **Isolated `simulate_sample` dry-run:** Runs simulations on a temporary `CopCalculator` instance and returns the computed result via service response (`SupportsResponse.OPTIONAL`) without polluting real daily/monthly/season/total counters or long-term statistics.
+- **Safe `backfill_history` statistics & season swap:**
+  - Built season bins, curve samples, and heat-loss totals in a temporary calculator and only swapped them in when `hours_processed > 0`.
+  - Carried the running `sum` forward chronologically for unprocessed/idle hours in the 14-day window instead of assigning the final total sum to idle hours.
+
+### Added (Phase 0/1 Smart Control — [#18](https://github.com/EvertJob/ha-cop-monitor/issues/18), [#19](https://github.com/EvertJob/ha-cop-monitor/issues/19))
 
 ### Added
 - **Central Write Layer & Shadow Mode (`controller.py`):**
